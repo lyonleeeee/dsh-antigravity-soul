@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Antigravity 主题",
+    "description": "仿 Google Antigravity 桌面端的 DeepSeek Harness 主题插件，只换界面、不换品牌：保留 DeepSeek 鲸鱼与 HARNESS 字标及运行态鲸鱼，首页采用 Antigravity 版式（112px 渐隐鲸鱼水印 + 中/英轮换问候语 + 顶部柔光），输入框上方还原节日雪点带（细小雪点飘落并在框顶积成薄雪脊，窗口背景保持原样），四边铺满的连续表面（浅 #FFFFFF / 深 #070708，强调色 #2F75C3 / #2F71E3）。另含 250px 侧栏下限与折叠记忆、34 组模型厂商图标、内置离线 Inter 与 JetBrains Mono 字体、Antigravity 风格 Markdown 排版、输入框平滑光标与本地消息轻盈入场（实验性）。可在插件详情页或「设置 → 通用」实时调整各项开关。"
+  }
+}

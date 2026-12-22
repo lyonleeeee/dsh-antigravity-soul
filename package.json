@@ -1,0 +1,73 @@
+{
+  "name": "dsh-antigravity-soul",
+  "version": "0.1.0",
+  "description": "Google Antigravity 风格的 DSH 主题插件（dsh-antigravity-soul）：保留 DeepSeek 鲸鱼品牌、运行态鲸鱼与鲸鱼首页水印，输入框上方节日雪点带，四边铺满的连续表面（浅 #FFFFFF / 深 #070708），250px 侧栏、34 组厂商图标、离线字体、Markdown 排版、平滑光标与消息入场。",
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-theme",
+    "deepseek-harness",
+    "antigravity",
+    "theme"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lyonleeeee/dsh-antigravity-soul.git"
+  },
+  "homepage": "https://github.com/lyonleeeee/dsh-antigravity-soul#readme",
+  "bugs": {
+    "url": "https://github.com/lyonleeeee/dsh-antigravity-soul/issues"
+  },
+  "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./fonts/*": "./fonts/*",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "fonts",
+    "icon.svg",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-model-selection",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-brand-official",
+        "@deepseek-ai/dsh-client-ui-settings-general",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}
