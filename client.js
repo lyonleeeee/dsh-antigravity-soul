@@ -97,9 +97,6 @@ window.__ModuleLoader__.load({
       collapseLabel: 'Collapse',
       presetsTitle: 'Color presets',
       accentTitle: 'Accent color',
-      presetAntigravity: 'Antigravity',
-      presetPaper: 'Warm paper',
-      presetMidnight: 'Midnight',
       advancedTitle: 'Advanced switches',
       accentCustom: 'Custom',
     });
@@ -148,9 +145,6 @@ window.__ModuleLoader__.load({
       collapseLabel: '收起',
       presetsTitle: '配色预设',
       accentTitle: '强调色',
-      presetAntigravity: 'Antigravity 原版',
-      presetPaper: '暖白纸感',
-      presetMidnight: '深夜墨蓝',
       advancedTitle: '高级开关',
       accentCustom: '自定义',
     });
@@ -503,69 +497,139 @@ window.__ModuleLoader__.load({
       '--dsw-specific-tip': { light: '#f4f4f6', dark: '#28282e' },
     });
 
-    /** Curated palette presets layered on top of THEME_TOKENS through ctx.theme.overrideTokens. */
-    const PRESETS = Object.freeze({
-      antigravity: {
-        labelKey: 'presetAntigravity',
-        swatch: { light: '#ffffff', dark: '#070708', accent: '#2f75c3' },
-        tokens: {},
-      },
-      paper: {
-        labelKey: 'presetPaper',
-        swatch: { light: '#faf7f2', dark: '#1c1917', accent: '#c2693c' },
-        tokens: {
-          '--dsw-alias-bg-base': { light: '#faf7f2', dark: '#1c1917' },
-          '--dsw-alias-bg-layer-1': { light: '#fffdf9', dark: '#26221f' },
-          '--dsw-alias-bg-layer-2': { light: '#f5f0e8', dark: '#2c2723' },
-          '--dsw-alias-bg-layer-3': { light: '#ece5da', dark: '#332d28' },
-          '--dsw-alias-bg-module-platform': { light: '#f1ebe1', dark: '#2a2521' },
-          '--dsw-specific-bubble': { light: '#fffdf9', dark: '#2a2521' },
-          '--dsw-specific-input-major': { light: '#fffdf9', dark: '#26221f' },
-          '--dsw-specific-sidebar-fill': { light: '#f5f0e8', dark: '#1c1917' },
-          '--dsw-alias-brand-primary': { light: '#c2693c', dark: '#e08e5a' },
-          '--dsw-alias-link': { light: '#b85c32', dark: '#e5a06d' },
-          '--dsw-alias-state-business-primary': { light: '#b85c32', dark: '#e5a06d' },
-        },
-      },
-      midnight: {
-        labelKey: 'presetMidnight',
-        swatch: { light: '#f1f4f9', dark: '#0b1018', accent: '#8ab4f8' },
-        tokens: {
-          '--dsw-alias-bg-base': { light: '#f1f4f9', dark: '#0b1018' },
-          '--dsw-alias-bg-layer-1': { light: '#f8fafe', dark: '#151d2a' },
-          '--dsw-alias-bg-layer-2': { light: '#e9eef6', dark: '#1b2434' },
-          '--dsw-alias-bg-layer-3': { light: '#dfe6f1', dark: '#232e41' },
-          '--dsw-alias-bg-module-platform': { light: '#e6ecf5', dark: '#1a2332' },
-          '--dsw-specific-bubble': { light: '#f8fafe', dark: '#1a2332' },
-          '--dsw-specific-input-major': { light: '#f8fafe', dark: '#151d2a' },
-          '--dsw-specific-sidebar-fill': { light: '#e9eef6', dark: '#0b1018' },
-          '--dsw-alias-brand-primary': { light: '#3b6cb5', dark: '#8ab4f8' },
-          '--dsw-alias-link': { light: '#2f5fa8', dark: '#a8c7fa' },
-          '--dsw-alias-state-business-primary': { light: '#2f5fa8', dark: '#a8c7fa' },
-        },
-      },
-    });
+    /**
+     * Lyon 配色卡（原样录入，不引入紫色 / 渐变 / 金色）。
+     * 蓝灰三色 6 张 + 双色 Aura 5 张，另保留 Antigravity 原版作对照。
+     * 每张卡的颜色按明度排序派生出明暗两套 --dsw-* token：
+     *   light 底 = 最浅色向白调和，dark 底 = 最深色向黑调和，强调色取卡内原色。
+     */
+    const PALETTE_CARDS = Object.freeze([
+      // 蓝灰三色组（3colors combination）：1 个色系 9 种排序，按卡片原顺序
+      { id: 'tri-1', group: '蓝灰三色', name: '蓝灰 1', colors: ['#3472A1', '#A1A8AE', '#CDDADB'] },
+      { id: 'tri-2', group: '蓝灰三色', name: '蓝灰 2', colors: ['#FAF8F0', '#09568C', '#9E9982'] },
+      { id: 'tri-3', group: '蓝灰三色', name: '蓝灰 3', colors: ['#09568C', '#C9C2BD', '#8D9CA0'] },
+      { id: 'tri-4', group: '蓝灰三色', name: '蓝灰 4', colors: ['#CDDADB', '#9E9982', '#3472A1'] },
+      { id: 'tri-5', group: '蓝灰三色', name: '蓝灰 5', colors: ['#EAEBEF', '#09568C', '#3472A1'] },
+      { id: 'tri-6', group: '蓝灰三色', name: '蓝灰 6', colors: ['#3472A1', '#CDDADB', '#FAF8F0'] },
+      { id: 'tri-7', group: '蓝灰三色', name: '蓝灰 7', colors: ['#C9C2BD', '#EAEBEF', '#3472A1'] },
+      { id: 'tri-8', group: '蓝灰三色', name: '蓝灰 8', colors: ['#CDDADB', '#3472A1', '#09568C'] },
+      { id: 'tri-9', group: '蓝灰三色', name: '蓝灰 9', colors: ['#A1A8AE', '#09568C', '#EAEBEF'] },
+      // 高级感配色（SeSoul）：每组 主色 / 辅色 / 底色
+      { id: 'sesoul-ink', group: 'SeSoul 高级感', name: '雅墨玄黑', colors: ['#1C2228', '#947862', '#F7F2EB'] },
+      { id: 'sesoul-mauve', group: 'SeSoul 高级感', name: '暗紫柔咖', colors: ['#3A3149', '#D4AF9A', '#F2EBE6'] },
+      { id: 'sesoul-cyan', group: 'SeSoul 高级感', name: '静谧青灰', colors: ['#2B4248', '#A7BFBF', '#F8F5F0'] },
+      { id: 'sesoul-business', group: 'SeSoul 高级感', name: '商务蓝棕', colors: ['#2C3E50', '#E6B388', '#F8F5F0'] },
+      { id: 'sesoul-tea', group: 'SeSoul 高级感', name: '墨青浅金', colors: ['#1F4A48', '#C9A87C', '#F5F1EB'] },
+      { id: 'sesoul-red', group: 'SeSoul 高级感', name: '复古红棕', colors: ['#592E2E', '#C89C85', '#F7F0EB'] },
+      { id: 'sesoul-grey', group: 'SeSoul 高级感', name: '极简双灰', colors: ['#353A47', '#B8C4D1', '#F6F7F9'] },
+      { id: 'sesoul-night', group: 'SeSoul 高级感', name: '夜空墨蓝', colors: ['#162A46', '#D8D0C1', '#F8F6F2'] },
+      // 双色色卡（Aura拾色）：暖黄两组仅点名时用，不作为默认或推荐
+      { id: 'aura-apricot-maple', group: 'Aura 双色', name: '米杏×枫绿', colors: ['#D7CCC8', '#17393B'] },
+      { id: 'aura-lemon-aegean', group: 'Aura 双色', name: '酸柠檬×爱琴海', colors: ['#DABF47', '#2095CD'] },
+      { id: 'aura-rice-haze', group: 'Aura 双色', name: '稻香黄×烟雾蓝', colors: ['#D99F3E', '#304156'] },
+      { id: 'aura-klein', group: 'Aura 双色', name: '杏色×克莱因蓝', colors: ['#D9CAB7', '#003C96'] },
+      { id: 'aura-champagne-forest', group: 'Aura 双色', name: '香槟米×森林绿', colors: ['#B9A27F', '#2C5838'] },
+    ]);
+
+    const DEFAULT_PRESET = 'tri-1';
+
+    function hexRgb(hex) {
+      const m = /^#([0-9a-f]{6})$/i.exec(String(hex || ''));
+      if (!m) return null;
+      const n = parseInt(m[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function mixHex(a, b, t) {
+      const x = hexRgb(a); const y = hexRgb(b);
+      if (!x || !y) return a;
+      const k = Math.max(0, Math.min(1, t));
+      const out = x.map((v, i) => Math.round(v + (y[i] - v) * k));
+      return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    function luminance(hex) {
+      const c = hexRgb(hex);
+      if (!c) return 0;
+      return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    }
+
+    /** Convert 2–3 palette-card colors into a paired light/dark --dsw-* token layer. */
+    function buildCardTokens(colors) {
+      const valid = colors.filter((c) => hexRgb(c));
+      if (!valid.length) return {};
+      const sorted = [...valid].sort((a, b) => luminance(a) - luminance(b));
+      const darkest = sorted[0];
+      const lightest = sorted[sorted.length - 1];
+      const mid = sorted[Math.floor(sorted.length / 2)];
+      // Light shell: lightest tinted toward white; dark shell: darkest tinted toward black.
+      const lBase = mixHex(lightest, '#ffffff', 0.55);
+      const lLayer1 = mixHex(lightest, '#ffffff', 0.35);
+      const lLayer2 = mixHex(lightest, '#ffffff', 0.18);
+      const lSidebar = mixHex(lBase, mid, 0.12);
+      const dBase = mixHex(darkest, '#000000', 0.72);
+      const dLayer1 = mixHex(darkest, '#000000', 0.52);
+      const dLayer2 = mixHex(darkest, '#000000', 0.34);
+      const dSidebar = mixHex(dBase, mid, 0.10);
+      const pair = (light, dark) => ({ light, dark });
+      const tokens = {
+        '--dsw-alias-bg-base': pair(lBase, dBase),
+        '--dsw-alias-bg-layer-1': pair(lLayer1, dLayer1),
+        '--dsw-alias-bg-layer-2': pair(lLayer2, dLayer2),
+        '--dsw-alias-bg-layer-3': pair(mixHex(lLayer2, mid, 0.14), mixHex(dLayer2, mid, 0.12)),
+        '--dsw-alias-bg-module-platform': pair(mixHex(lLayer1, mid, 0.10), mixHex(dLayer1, mid, 0.10)),
+        '--dsw-alias-bg-overlay': pair(mixHex(lLayer2, mid, 0.16), mixHex(dLayer2, mid, 0.16)),
+        '--dsw-specific-sidebar-fill': pair(lSidebar, dSidebar),
+        '--dsw-specific-bubble': pair(lLayer1, dLayer1),
+        '--dsw-specific-input-major': pair(lLayer1, dLayer1),
+        '--dsw-specific-selector': pair(lLayer2, dLayer2),
+        '--dsw-specific-tip': pair(mixHex(lLayer1, mid, 0.12), mixHex(dLayer1, mid, 0.12)),
+        '--dsw-alias-border-l1': pair(mixHex(lBase, mid, 0.18), 'rgba(255,255,255,0.06)'),
+        '--dsw-alias-border-l2': pair(mixHex(lBase, mid, 0.28), 'rgba(255,255,255,0.10)'),
+        '--dsw-alias-border-l3': pair(mixHex(lBase, mid, 0.38), 'rgba(255,255,255,0.14)'),
+        '--dsw-alias-appearance-selected-fill': pair(mixHex(lLayer2, mid, 0.18), mixHex(dLayer2, mid, 0.18)),
+        '--dsw-alias-brand-primary': pair(darkest, lightest),
+        '--dsw-alias-brand-primary-new-colorprimary-new-color': pair(darkest, lightest),
+        '--dsw-alias-link': pair(darkest, lightest),
+        '--dsw-alias-state-business-primary': pair(darkest, lightest),
+      };
+      return tokens;
+    }
+
+    const PRESETS = Object.freeze(
+      Object.fromEntries(
+        [{ id: 'antigravity', name: 'Antigravity 原版', colors: ['#FFFFFF', '#070708', '#2F75C3'], tokens: {} }]
+          .concat(PALETTE_CARDS.map((card) => ({ ...card, tokens: buildCardTokens(card.colors) })))
+          .map((item) => [item.id, {
+            name: item.name,
+            group: item.group || '原版',
+            colors: item.colors,
+            swatch: { light: item.colors[0], dark: item.colors[item.colors.length - 1], accent: item.colors.length > 2 ? item.colors[1] : item.colors[0] },
+            tokens: item.tokens,
+          }]),
+      ),
+    );
 
     const ACCENT_SWATCHES = Object.freeze([
-      { id: 'blue', light: '#2f75c3', dark: '#2f71e3', title: 'Antigravity Blue' },
-      { id: 'amber', light: '#c2693c', dark: '#e08e5a', title: 'Amber' },
-      { id: 'teal', light: '#168a80', dark: '#4fd1c5', title: 'Teal' },
-      { id: 'violet', light: '#7356c4', dark: '#a78bfa', title: 'Violet' },
-      { id: 'rose', light: '#c44f72', dark: '#f28b9f', title: 'Rose' },
+      { id: 'steel', light: '#3472A1', dark: '#8AB4F8', title: '钢蓝' },
+      { id: 'deep', light: '#09568C', dark: '#A8C7FA', title: '深蓝' },
+      { id: 'maple', light: '#17393B', dark: '#A7BFBF', title: '枫绿' },
+      { id: 'forest', light: '#2C5838', dark: '#9EC7A8', title: '森林绿' },
+      { id: 'redwood', light: '#592E2E', dark: '#C89C85', title: '红棕' },
     ]);
 
     function resolveAccent(accent) {
       const found = ACCENT_SWATCHES.find((s) => s.id === accent);
       if (found) return { light: found.light, dark: found.dark };
-      // Custom hex `#rrggbb` (dark mode uses a mild lightening of the same hue).
+      // Custom hex `#rrggbb` (dark mode uses the same hue).
       const m = /^#([0-9a-f]{6})$/i.exec(String(accent || ''));
       if (!m) return null;
       return { light: '#' + m[1].toLowerCase(), dark: '#' + m[1].toLowerCase() };
     }
 
     function buildThemeTokenLayer(preset, accent) {
-      const base = PRESETS[preset] || PRESETS.antigravity;
-      const tokens = { ...THEME_TOKENS, ...base.tokens };
+      const card = PRESETS[preset] || PRESETS[DEFAULT_PRESET];
+      const tokens = { ...THEME_TOKENS, ...card.tokens };
       const custom = resolveAccent(accent);
       if (custom) {
         tokens['--dsw-alias-brand-primary'] = custom;
@@ -2278,15 +2342,15 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
 .ag-theme-presets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 
 .ag-theme-preset-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 10px;
+  gap: 6px;
+  padding: 7px 8px;
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-module-platform);
@@ -2327,6 +2391,11 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   width: 14px;
   height: 14px;
   border-radius: 4px;
+  flex: 1 1 0;
+}
+
+.ag-theme-preset-swatch {
+  width: 100%;
 }
 
 .ag-theme-preset-label {
@@ -2615,13 +2684,13 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
 
     function readStoredPrefs() {
       if (typeof window === 'undefined' || !window.localStorage) {
-        return { ...DEFAULT_PREFS, preset: 'antigravity', accent: '' };
+        return { ...DEFAULT_PREFS, preset: DEFAULT_PRESET, accent: '' };
       }
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...DEFAULT_PREFS, preset: 'antigravity', accent: '' };
+        if (!raw) return { ...DEFAULT_PREFS, preset: DEFAULT_PRESET, accent: '' };
         const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PREFS, preset: 'antigravity', accent: '' };
+        if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PREFS, preset: DEFAULT_PRESET, accent: '' };
         return {
           cleanBrand: typeof parsed.cleanBrand === 'boolean' ? parsed.cleanBrand : DEFAULT_PREFS.cleanBrand,
           framedCanvas: typeof parsed.framedCanvas === 'boolean' ? parsed.framedCanvas : DEFAULT_PREFS.framedCanvas,
@@ -2640,7 +2709,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
           smoothCaret: typeof parsed.smoothCaret === 'boolean' ? parsed.smoothCaret : DEFAULT_PREFS.smoothCaret,
           starfield: typeof parsed.starfield === 'boolean' ? parsed.starfield : DEFAULT_PREFS.starfield,
           soulHome: typeof parsed.soulHome === 'boolean' ? parsed.soulHome : DEFAULT_PREFS.soulHome,
-          preset: typeof parsed.preset === 'string' && PRESETS[parsed.preset] ? parsed.preset : 'antigravity',
+          preset: typeof parsed.preset === 'string' && PRESETS[parsed.preset] ? parsed.preset : DEFAULT_PRESET,
           accent: typeof parsed.accent === 'string' ? parsed.accent : '',
         };
       } catch {
@@ -2733,7 +2802,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         for (const k of keys) {
           if (typeof hostState[k] === 'boolean') next[k] = hostState[k];
         }
-        if (typeof hostState.preset === 'string' && PRESETS[hostState.preset]) next.preset = hostState.preset;
+        next.preset = typeof hostState.preset === 'string' && PRESETS[hostState.preset] ? hostState.preset : DEFAULT_PRESET;
         if (typeof hostState.accent === 'string') next.accent = hostState.accent;
         if (keys.concat(stringKeys).every((k) => next[k] === current[k])) return;
         current = next;
@@ -2760,7 +2829,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
           for (const listener of listeners) listener(current);
         },
         reset() {
-          this.set({ ...DEFAULT_PREFS, preset: 'antigravity', accent: '' });
+          this.set({ ...DEFAULT_PREFS, preset: DEFAULT_PRESET, accent: '' });
         },
         subscribe(listener) {
           listeners.add(listener);
@@ -4546,7 +4615,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
             }, h('span', { className: 'ag-theme-switch-thumb', 'aria-hidden': 'true' })));
         };
 
-        const preset = PRESETS[prefs.preset] ? prefs.preset : 'antigravity';
+        const preset = PRESETS[prefs.preset] ? prefs.preset : DEFAULT_PRESET;
         const accent = prefs.accent || '';
         const setVal = (key, value) => controller.set({ [key]: value });
 
@@ -4598,13 +4667,12 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
                 type: 'button',
                 className: 'ag-theme-preset-card' + (preset === id ? ' is-selected' : ''),
                 'aria-pressed': preset === id,
+                title: def.colors.join(' · '),
                 onClick: () => setVal('preset', id),
               },
               h('span', { className: 'ag-theme-preset-swatch', 'aria-hidden': 'true' },
-                h('span', { style: { background: def.swatch.light } }),
-                h('span', { style: { background: def.swatch.dark } }),
-                h('span', { style: { background: def.swatch.accent } })),
-              h('span', { className: 'ag-theme-preset-label' }, t(def.labelKey)),
+                def.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
+              h('span', { className: 'ag-theme-preset-label' }, def.name),
             )),
           ),
           h(
@@ -4936,7 +5004,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
       name: 'antigravity-soul',
       inject: ['theme', 'slots', 'locale'],
       __test: {
-        PRESETS, ACCENT_SWATCHES, resolveAccent, buildThemeTokenLayer,
+        PRESETS, PALETTE_CARDS, DEFAULT_PRESET, ACCENT_SWATCHES, resolveAccent, buildThemeTokenLayer,
         buildThemeIconDefinitions, validateThemeIconMarkup,
         LOCALE_EN, LOCALE_ZH,
         hostState: () => ({ ...hostState }),

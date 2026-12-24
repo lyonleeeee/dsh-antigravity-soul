@@ -88,7 +88,7 @@ test('client.js 可在最小 stub 下求值，暴露 apply / inject / __test', (
 
 test('中英设置文案键一一对应（含预设与强调色）', () => {
   assert.deepEqual(Object.keys(T.LOCALE_EN).sort(), Object.keys(T.LOCALE_ZH).sort())
-  for (const k of ['presetsTitle', 'accentTitle', 'advancedTitle', 'expandLabel', 'collapseLabel', 'presetPaper', 'presetMidnight', 'accentCustom']) {
+  for (const k of ['presetsTitle', 'accentTitle', 'advancedTitle', 'expandLabel', 'collapseLabel', 'accentCustom']) {
     assert.ok(T.LOCALE_EN[k] && T.LOCALE_ZH[k], `缺少文案键 ${k}`)
   }
 })
@@ -159,20 +159,31 @@ test('宿主 prefs 路由：loopback + 同源围栏、GET/POST 合并、非法�
   assert.equal(badJson._out.status, 400)
 })
 
-test('配色预设与强调色：token 层只覆盖明暗成对的 --dsw-* 变量', () => {
-  assert.equal(Object.keys(T.PRESETS).length, 3)
+test('Lyon 配色卡：22 张原色卡 + 原版，色值原样录入，无紫色/金色强调色', () => {
+  assert.equal(T.PALETTE_CARDS.length, 22)
+  assert.equal(Object.keys(T.PRESETS).length, 23)
+  assert.equal(T.DEFAULT_PRESET, 'tri-1')
+  const all = T.PALETTE_CARDS.flatMap((c) => c.colors)
+  for (const c of ['#3472A1', '#09568C', '#A1A8AE', '#CDDADB', '#D7CCC8', '#17393B', '#DABF47', '#2095CD', '#D99F3E', '#304156', '#D9CAB7', '#003C96', '#B9A27F', '#2C5838', '#1C2228', '#947862', '#F7F2EB', '#3A3149', '#D4AF9A', '#F2EBE6', '#2B4248', '#A7BFBF', '#F8F5F0', '#2C3E50', '#E6B388', '#1F4A48', '#C9A87C', '#F5F1EB', '#592E2E', '#C89C85', '#F7F0EB', '#353A47', '#B8C4D1', '#F6F7F9', '#162A46', '#D8D0C1', '#F8F6F2']) {
+    assert.ok(all.includes(c), `缺少色卡颜色 ${c}`)
+  }
+  const accentIds = T.ACCENT_SWATCHES.map((s) => s.id)
+  assert.equal(accentIds.includes('violet'), false, '不使用紫色')
+  assert.equal(accentIds.includes('gold'), false, '不使用金色')
+})
+
+test('配色卡 token 层：明暗成对的 --dsw-* 变量 + 强调色叠加', () => {
   const base = T.buildThemeTokenLayer('antigravity', '')
   assert.deepEqual(base['--dsw-alias-bg-base'], { light: '#ffffff', dark: '#070708' })
-  const paper = T.buildThemeTokenLayer('paper', '#123456')
-  assert.deepEqual(paper['--dsw-alias-bg-base'], { light: '#faf7f2', dark: '#1c1917' })
-  assert.deepEqual(paper['--dsw-alias-brand-primary'], { light: '#123456', dark: '#123456' })
-  for (const [name, pair] of Object.entries(paper)) {
+  const card = T.buildThemeTokenLayer('tri-1', '#123456')
+  assert.deepEqual(card['--dsw-alias-brand-primary'], { light: '#123456', dark: '#123456' })
+  for (const [name, pair] of Object.entries(card)) {
     assert.ok(name.startsWith('--dsw-'), `非 --dsw-* token: ${name}`)
     assert.equal(typeof pair.light, 'string')
     assert.equal(typeof pair.dark, 'string')
   }
   assert.equal(T.resolveAccent('not-a-color'), null)
-  assert.deepEqual(T.resolveAccent('blue'), { light: '#2f75c3', dark: '#2f71e3' })
+  assert.deepEqual(T.resolveAccent('steel'), { light: '#3472A1', dark: '#8AB4F8' })
 })
 
 test('图标定义与官方 ICON_SYMBOLS 契约一致，且通过官方校验规则', () => {
@@ -195,7 +206,7 @@ test('设置 UI：默认收起 + 预设卡片 + 强调色 + 展开时 17 个开�
   let nodes = walk(entry.comp({ t }))
   assert.equal(nodes.find((n) => n.props && String(n.props.className).includes('ag-theme-settings-toggle'))?.props['aria-expanded'], false)
   assert.equal(nodes.some((n) => n.props && n.props.id === 'ag-theme-settings-body'), false)
-  assert.equal(nodes.filter((n) => n.props && String(n.props.className).includes('ag-theme-preset-card')).length, 3)
+  assert.equal(nodes.filter((n) => n.props && String(n.props.className).includes('ag-theme-preset-card')).length, 23)
   assert.equal(nodes.filter((n) => n.props && String(n.props.className).includes('ag-theme-accent-dot')).length, T.ACCENT_SWATCHES.length)
   assert.equal(nodes.filter((n) => n.props && String(n.props.className) === 'ag-theme-switch').length, 0)
 
