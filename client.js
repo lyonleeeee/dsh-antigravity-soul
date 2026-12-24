@@ -4682,9 +4682,15 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         const openPicker = (kind) => {
           if (picker && picker.kind === kind) { setPicker(null); return; }
           const r = pickerAnchorRef.current?.getBoundingClientRect?.();
-          const style = r
-            ? { top: Math.round(r.bottom + 6), right: Math.max(8, Math.round((typeof window !== 'undefined' ? window.innerWidth : 0) - r.right)) }
-            : { top: 46, right: 16 };
+          let style = { top: 46, right: 16 };
+          if (r && typeof window !== 'undefined') {
+            const right = Math.max(8, Math.round(window.innerWidth - r.right));
+            // 下方空间不足时向上展开，避免菜单掉出视口看起来「点一下就没了」
+            const below = window.innerHeight - r.bottom;
+            style = below < 260
+              ? { bottom: Math.round(window.innerHeight - r.top + 6), right }
+              : { top: Math.round(r.bottom + 6), right };
+          }
           setPicker({ kind, style });
         };
         const pickPalette = (id) => { setVal('preset', id); setPicker(null); };
@@ -4692,14 +4698,18 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         useEffect(() => {
           if (!picker) return;
           const onDown = (e) => {
-            const target = e.target;
-            if (pickerAnchorRef.current?.contains?.(target) || pickerMenuRef.current?.contains?.(target)) return;
+            const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+            if (path.includes(pickerAnchorRef.current) || path.includes(pickerMenuRef.current)) return;
             setPicker(null);
           };
           const onKey = (e) => { if (e.key === 'Escape') setPicker(null); };
-          document.addEventListener('mousedown', onDown);
-          document.addEventListener('keydown', onKey);
+          // 延后一拍注册，避免打开菜单的那次点击的冒泡事件立刻把它关掉
+          const timer = setTimeout(() => {
+            document.addEventListener('mousedown', onDown);
+            document.addEventListener('keydown', onKey);
+          }, 0);
           return () => {
+            clearTimeout(timer);
             document.removeEventListener('mousedown', onDown);
             document.removeEventListener('keydown', onKey);
           };
@@ -4750,6 +4760,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               className: 'ag-theme-dropdown-trigger',
               'aria-haspopup': 'menu',
               'aria-expanded': picker?.kind === 'palette',
+              onMouseDown: (e) => e.stopPropagation(),
               onClick: () => openPicker('palette'),
             },
               h('span', { className: 'ag-theme-dropdown-swatches', 'aria-hidden': 'true' },
@@ -4763,6 +4774,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               className: 'ag-theme-dropdown-trigger',
               'aria-haspopup': 'menu',
               'aria-expanded': picker?.kind === 'accent',
+              onMouseDown: (e) => e.stopPropagation(),
               onClick: () => openPicker('accent'),
             },
               activeAccent
@@ -4779,6 +4791,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
                 ref: pickerMenuRef,
                 role: 'menu',
                 style: picker.style,
+                onMouseDown: (e) => e.stopPropagation(),
               },
                 picker.kind === 'palette'
                   ? ['SeSoul 高级感', '蓝灰三色', 'Aura 双色', '原版'].flatMap((group, gi) => {
