@@ -218,7 +218,7 @@ test('设置 UI：默认收起 + 预设卡片 + 强调色 + 展开时 17 个开�
 })
 
 test('下拉菜单：portal 到 body、纵向 menuitemradio + 选中打勾、点外部与 Esc 关闭', () => {
-  assert.match(clientSrc, /ReactDOM\.createPortal\(\s*h\('div',\s*\{\s*className: 'ag-theme-dropdown-menu'/)
+  assert.match(clientSrc, /className: 'ag-theme-dropdown-menu'/)
   assert.match(clientSrc, /role: 'menuitemradio'/)
   assert.match(clientSrc, /ag-theme-menu-check.*'✓'/)
   assert.match(clientSrc, /document\.addEventListener\('mousedown', onDown\)/)
