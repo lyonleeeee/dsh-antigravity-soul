@@ -246,3 +246,8 @@ test('SeSoul 高级感 8 组排在第一组，色值与卡片一致', () => {
   const groups = ['SeSoul 高级感', '蓝灰三色', 'Aura 双色', '原版']
   assert.equal(groups[0], 'SeSoul 高级感')
 })
+
+test('ReactDOM 已声明，且 createPortal 不可用时降级为 inline 渲染（不崩溃）', () => {
+  assert.match(clientSrc, /const ReactDOM = require\('react-dom'\);/)
+  assert.match(clientSrc, /typeof ReactDOM\?\.createPortal === 'function'/)
+})

@@ -2,6 +2,7 @@ window.__ModuleLoader__.load({
   id: 'dsh-antigravity-soul',
   factory(require) {
     const React = require('react');
+    const ReactDOM = require('react-dom');
     const { createElement: h, useEffect, useId, useLayoutEffect, useRef, useState } = React;
 
     const PACKAGE_ID = 'dsh-antigravity-soul';
@@ -4785,7 +4786,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
             ),
           ),
           picker
-            ? ReactDOM.createPortal(
+            ? (typeof ReactDOM?.createPortal === 'function' ? ReactDOM.createPortal : ((node) => node))(
               h('div', {
                 className: 'ag-theme-dropdown-menu',
                 ref: pickerMenuRef,
@@ -4840,7 +4841,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
                     ),
                   ],
               ),
-              document.body,
+              typeof ReactDOM?.createPortal === 'function' ? document.body : undefined,
             )
             : null,
           open
