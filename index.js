@@ -84,7 +84,9 @@ function ctxWarn(message) {
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 function isLoopback(req) {
-  const addr = req?.socket?.remoteAddress;
+  // Electron `dsh-app://` forwarding has no TCP socket; the same-origin fence below still applies.
+  if (!req?.socket) return true;
+  const addr = req.socket.remoteAddress;
   return typeof addr === 'string' && LOOPBACK.has(addr);
 }
 /** Same-origin fence (DNS-rebinding / cross-site defense), matching the webserver's trust model. */
