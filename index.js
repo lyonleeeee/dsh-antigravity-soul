@@ -9,8 +9,9 @@
  * 2. Serves the bundled self-hosted SIL OFL fonts (`InterVariable.woff2` and
  *    `JetBrainsMono*Variable.woff2`) at `/dsh-antigravity-soul/fonts/<file>`.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 export const name = 'antigravity-soul';
@@ -19,6 +20,141 @@ export const inject = [];
 const PACKAGE_ROOT = dirname(fileURLToPath(import.meta.url));
 const FONTS_DIR = join(PACKAGE_ROOT, 'fonts');
 export const FONT_ROUTE_PREFIX = '/dsh-antigravity-soul/fonts';
+export const PREFS_ROUTE_PREFIX = '/dsh-antigravity-soul/prefs';
+
+/**
+ * Durable, origin-independent preference store.
+ *
+ * DSH Desktop binds its Web GUI to an OS-assigned random port on every launch
+ * (`port: 0`), so the browser origin changes on every restart and localStorage
+ * "forgets" every theme toggle. Persisting on the host side keeps preferences
+ * across restarts; the browser half uses localStorage only as a first-paint
+ * cache and adopts the host state on boot.
+ */
+const STATE_FILE = process.env.DSH_ANTIGRAVITY_STATE_FILE
+  || join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'storages', 'dsh-antigravity-soul.json');
+// Flat string/boolean map so two tabs (or two writers) merge without clobbering
+// unrelated keys. `null` removes a key (restores its default).
+const ALLOWED_STATE_KEYS = new Set([
+  'cleanBrand', 'framedCanvas', 'topTitlebarHeader', 'hideWindowsMenu',
+  'compactSidebar', 'antigravityComposer', 'modelBrandIcons', 'antigravityIcons',
+  'antigravityFonts', 'antigravityMarkdown', 'dotRail', 'monoSend',
+  'motionEnabled', 'messageMotion', 'smoothCaret', 'starfield', 'soulHome',
+  'preset', 'accent', 'settingsOpen', 'sidebarWidth', 'coreLayoutWidths',
+]);
+
+export function readState() {
+  try {
+    const raw = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (!ALLOWED_STATE_KEYS.has(k)) continue;
+      if (typeof v === 'boolean' || typeof v === 'string') out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function writeState(patch) {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return readState();
+  const next = readState();
+  for (const [k, v] of Object.entries(patch)) {
+    if (!ALLOWED_STATE_KEYS.has(k)) continue;
+    if (v === null) delete next[k];
+    else if (typeof v === 'boolean' || typeof v === 'string') next[k] = v;
+  }
+  try {
+    mkdirSync(dirname(STATE_FILE), { recursive: true });
+    const tmp = STATE_FILE + '.tmp';
+    writeFileSync(tmp, JSON.stringify(next));
+    renameSync(tmp, STATE_FILE);
+  } catch (err) {
+    ctxWarn(`dsh-antigravity-soul: prefs write failed: ${String(err)}`);
+  }
+  return next;
+}
+
+let warnSink = null;
+function ctxWarn(message) {
+  warnSink?.(message);
+}
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+function isLoopback(req) {
+  const addr = req?.socket?.remoteAddress;
+  return typeof addr === 'string' && LOOPBACK.has(addr);
+}
+/** Same-origin fence (DNS-rebinding / cross-site defense), matching the webserver's trust model. */
+function isSameOrigin(req) {
+  const host = String(req?.headers?.host || '');
+  const origin = String(req?.headers?.origin || '');
+  const referer = String(req?.headers?.referer || '');
+  for (const candidate of [origin, referer]) {
+    if (!candidate) continue;
+    try {
+      const u = new URL(candidate);
+      if (u.host !== host) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sendJson(res, status, obj) {
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+  });
+  res.end(JSON.stringify(obj));
+}
+
+function registerPrefsRoutes(ctx, scope) {
+  const server = scope?.webServer;
+  if (!server || typeof server.register !== 'function') return;
+  const mount = () => {
+    try {
+      return server.register({
+        kind: 'prefix',
+        path: PREFS_ROUTE_PREFIX,
+        auth: 'anonymous',
+        handler: async (req, res) => {
+          if (!isLoopback(req) || !isSameOrigin(req)) {
+            return sendJson(res, 403, { ok: false, error: 'forbidden' });
+          }
+          let pathname = '';
+          try { pathname = new URL(req.url || '/', 'http://local').pathname; } catch { pathname = ''; }
+          if (pathname !== PREFS_ROUTE_PREFIX) return sendJson(res, 404, { ok: false, error: 'not found' });
+          if (req.method === 'GET') return sendJson(res, 200, { ok: true, state: readState() });
+          if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'method not allowed' });
+          const ct = String(req.headers?.['content-type'] || '');
+          if (!/application\/json/i.test(ct)) return sendJson(res, 415, { ok: false, error: 'content-type must be application/json' });
+          let body = '';
+          for await (const chunk of req) {
+            body += chunk;
+            if (body.length > 32 * 1024) return sendJson(res, 413, { ok: false, error: 'payload too large' });
+          }
+          let parsed;
+          try { parsed = JSON.parse(body); } catch { return sendJson(res, 400, { ok: false, error: 'invalid json' }); }
+          const patch = parsed && parsed.patch;
+          if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+            return sendJson(res, 400, { ok: false, error: 'missing patch' });
+          }
+          return sendJson(res, 200, { ok: true, state: writeState(patch) });
+        },
+      });
+    } catch (err) {
+      warnSink?.(`dsh-antigravity-soul: prefs route unavailable: ${String(err)}`);
+      return () => {};
+    }
+  };
+  if (typeof scope?.effect === 'function') scope.effect(mount, 'antigravity-soul: durable prefs route');
+  else mount();
+}
 
 const ALLOWED_FONTS = Object.freeze({
   'InterVariable.woff2': 'font/woff2',
@@ -140,6 +276,7 @@ function registerFontRoutes(ctx, scope) {
  */
 export function apply(ctx) {
   if (!ctx || typeof ctx !== 'object') return;
+  warnSink = typeof ctx?.logger?.warn === 'function' ? (msg) => ctx.logger.warn(msg) : null;
   if (typeof ctx.on === 'function') {
     ctx.on('webserver/index-inject', (table) => {
       if (!Array.isArray(table)) return;
@@ -149,8 +286,10 @@ export function apply(ctx) {
   if (typeof ctx.inject === 'function') {
     ctx.inject(['webServer'], (scope) => {
       registerFontRoutes(ctx, scope);
+      registerPrefsRoutes(ctx, scope);
     });
   } else if (ctx.webServer) {
     registerFontRoutes(ctx, ctx);
+    registerPrefsRoutes(ctx, ctx);
   }
 }

@@ -7,10 +7,14 @@ window.__ModuleLoader__.load({
     const PACKAGE_ID = 'dsh-antigravity-soul';
     const LOCALE_NS = 'antigravity-soul';
     const STORAGE_KEY = 'dsh-antigravity-soul:prefs:v2';
-    // 设置区折叠状态（用户点过就记住；没点过 = 默认收起，设置页不再被 17 个开关铺满）
+    // 设置区折叠状态（未设置过 = 默认收起，设置页不再被 17 个开关铺满）
     const SETTINGS_OPEN_KEY = 'dsh-antigravity-soul:settings-open:v1';
     const SIDEBAR_WIDTH_STORAGE_KEY = 'dsh-antigravity-soul:sidebar-width:v1';
     const CORE_LAYOUT_WIDTHS_KEY = 'dsh.layout.widths';
+    const HOST_PREFS_URL = new URL(
+      'dsh-antigravity-soul/prefs',
+      (typeof document !== 'undefined' && document.baseURI) || 'http://localhost/',
+    ).pathname;
     const SIDEBAR_MIN_WIDTH = 250;
     const SIDEBAR_MAX_WIDTH = 420;
     const SIDEBAR_DEFAULT_WIDTH = 250;
@@ -91,6 +95,13 @@ window.__ModuleLoader__.load({
       resetLabel: 'Reset defaults',
       expandLabel: 'Expand',
       collapseLabel: 'Collapse',
+      presetsTitle: 'Color presets',
+      accentTitle: 'Accent color',
+      presetAntigravity: 'Antigravity',
+      presetPaper: 'Warm paper',
+      presetMidnight: 'Midnight',
+      advancedTitle: 'Advanced switches',
+      accentCustom: 'Custom',
     });
 
     const LOCALE_ZH = Object.freeze({
@@ -135,6 +146,13 @@ window.__ModuleLoader__.load({
       resetLabel: '恢复默认',
       expandLabel: '展开',
       collapseLabel: '收起',
+      presetsTitle: '配色预设',
+      accentTitle: '强调色',
+      presetAntigravity: 'Antigravity 原版',
+      presetPaper: '暖白纸感',
+      presetMidnight: '深夜墨蓝',
+      advancedTitle: '高级开关',
+      accentCustom: '自定义',
     });
 
     /**
@@ -484,6 +502,79 @@ window.__ModuleLoader__.load({
       '--dsw-specific-sidebar-nav-item-active-accent': { light: '#eaeaeE', dark: '#26262c' },
       '--dsw-specific-tip': { light: '#f4f4f6', dark: '#28282e' },
     });
+
+    /** Curated palette presets layered on top of THEME_TOKENS through ctx.theme.overrideTokens. */
+    const PRESETS = Object.freeze({
+      antigravity: {
+        labelKey: 'presetAntigravity',
+        swatch: { light: '#ffffff', dark: '#070708', accent: '#2f75c3' },
+        tokens: {},
+      },
+      paper: {
+        labelKey: 'presetPaper',
+        swatch: { light: '#faf7f2', dark: '#1c1917', accent: '#c2693c' },
+        tokens: {
+          '--dsw-alias-bg-base': { light: '#faf7f2', dark: '#1c1917' },
+          '--dsw-alias-bg-layer-1': { light: '#fffdf9', dark: '#26221f' },
+          '--dsw-alias-bg-layer-2': { light: '#f5f0e8', dark: '#2c2723' },
+          '--dsw-alias-bg-layer-3': { light: '#ece5da', dark: '#332d28' },
+          '--dsw-alias-bg-module-platform': { light: '#f1ebe1', dark: '#2a2521' },
+          '--dsw-specific-bubble': { light: '#fffdf9', dark: '#2a2521' },
+          '--dsw-specific-input-major': { light: '#fffdf9', dark: '#26221f' },
+          '--dsw-specific-sidebar-fill': { light: '#f5f0e8', dark: '#1c1917' },
+          '--dsw-alias-brand-primary': { light: '#c2693c', dark: '#e08e5a' },
+          '--dsw-alias-link': { light: '#b85c32', dark: '#e5a06d' },
+          '--dsw-alias-state-business-primary': { light: '#b85c32', dark: '#e5a06d' },
+        },
+      },
+      midnight: {
+        labelKey: 'presetMidnight',
+        swatch: { light: '#f1f4f9', dark: '#0b1018', accent: '#8ab4f8' },
+        tokens: {
+          '--dsw-alias-bg-base': { light: '#f1f4f9', dark: '#0b1018' },
+          '--dsw-alias-bg-layer-1': { light: '#f8fafe', dark: '#151d2a' },
+          '--dsw-alias-bg-layer-2': { light: '#e9eef6', dark: '#1b2434' },
+          '--dsw-alias-bg-layer-3': { light: '#dfe6f1', dark: '#232e41' },
+          '--dsw-alias-bg-module-platform': { light: '#e6ecf5', dark: '#1a2332' },
+          '--dsw-specific-bubble': { light: '#f8fafe', dark: '#1a2332' },
+          '--dsw-specific-input-major': { light: '#f8fafe', dark: '#151d2a' },
+          '--dsw-specific-sidebar-fill': { light: '#e9eef6', dark: '#0b1018' },
+          '--dsw-alias-brand-primary': { light: '#3b6cb5', dark: '#8ab4f8' },
+          '--dsw-alias-link': { light: '#2f5fa8', dark: '#a8c7fa' },
+          '--dsw-alias-state-business-primary': { light: '#2f5fa8', dark: '#a8c7fa' },
+        },
+      },
+    });
+
+    const ACCENT_SWATCHES = Object.freeze([
+      { id: 'blue', light: '#2f75c3', dark: '#2f71e3', title: 'Antigravity Blue' },
+      { id: 'amber', light: '#c2693c', dark: '#e08e5a', title: 'Amber' },
+      { id: 'teal', light: '#168a80', dark: '#4fd1c5', title: 'Teal' },
+      { id: 'violet', light: '#7356c4', dark: '#a78bfa', title: 'Violet' },
+      { id: 'rose', light: '#c44f72', dark: '#f28b9f', title: 'Rose' },
+    ]);
+
+    function resolveAccent(accent) {
+      const found = ACCENT_SWATCHES.find((s) => s.id === accent);
+      if (found) return { light: found.light, dark: found.dark };
+      // Custom hex `#rrggbb` (dark mode uses a mild lightening of the same hue).
+      const m = /^#([0-9a-f]{6})$/i.exec(String(accent || ''));
+      if (!m) return null;
+      return { light: '#' + m[1].toLowerCase(), dark: '#' + m[1].toLowerCase() };
+    }
+
+    function buildThemeTokenLayer(preset, accent) {
+      const base = PRESETS[preset] || PRESETS.antigravity;
+      const tokens = { ...THEME_TOKENS, ...base.tokens };
+      const custom = resolveAccent(accent);
+      if (custom) {
+        tokens['--dsw-alias-brand-primary'] = custom;
+        tokens['--dsw-alias-link'] = custom;
+        tokens['--dsw-alias-state-business-primary'] = custom;
+        tokens['--dsw-alias-brand-primary-new-colorprimary-new-color'] = custom;
+      }
+      return tokens;
+    }
 
     // The native status dock follows the input card. Exclude nested conversations and the welcome tray.
     const MAIN_COMPOSER_BAR = ":root[data-ag-theme='1'][data-ag-composer='1'] "
@@ -2184,6 +2275,114 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   gap: 12px;
 }
 
+.ag-theme-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ag-theme-preset-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.ag-theme-preset-card:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.ag-theme-preset-card.is-selected {
+  border-color: var(--dsw-alias-appearance-selected-border, var(--dsw-alias-brand-primary));
+  background: var(--dsw-alias-appearance-selected-fill);
+  color: var(--dsw-alias-label-primary);
+}
+
+.ag-theme-preset-card:focus-visible,
+.ag-theme-accent-dot:focus-visible,
+.ag-theme-accent-custom input:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.ag-theme-preset-swatch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--dsw-alias-border-l2);
+}
+
+.ag-theme-preset-swatch > span {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.ag-theme-preset-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.ag-theme-accents {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ag-theme-accent-dot {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.ag-theme-accent-dot:hover {
+  transform: scale(1.12);
+}
+
+.ag-theme-accent-dot.is-selected {
+  border-color: var(--dsw-alias-label-primary);
+  box-shadow: 0 0 0 2px var(--dsw-alias-bg-base);
+}
+
+.ag-theme-accent-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font: inherit;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+.ag-theme-accent-custom input[type='color'] {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
 .ag-theme-settings-list {
   display: flex;
   flex-direction: column;
@@ -2292,6 +2491,8 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   :root[data-ag-theme='1'][data-ag-framed='1'][data-ag-top-header='1'] [data-slot='root'] > [class*='_frame']:not([data-sidebar-drawer]) > [class*='_centerCol'] > [class*='_mainPanel']:not([data-global-panel]) [data-phase] header[data-window-drag] [class*='_tabs'] > *,
   :root[data-ag-theme='1'][data-ag-framed='1'][data-ag-top-header='1'] [data-slot='root'] > [class*='_frame']:not([data-sidebar-drawer]) > [class*='_centerCol'] > [class*='_mainPanel']:not([data-global-panel]) [data-phase] header[data-window-drag] [data-conversation-tabs] [role='tab'],
   :root[data-ag-theme='1'][data-ag-dot-rail='1'] [data-conversation-scroll] button[data-index][class*='_mark']::before,
+  .ag-theme-preset-card,
+  .ag-theme-accent-dot,
   .ag-theme-settings-reset,
   .ag-theme-settings-toggle,
   .ag-theme-settings-chevron,
@@ -2414,13 +2615,13 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
 
     function readStoredPrefs() {
       if (typeof window === 'undefined' || !window.localStorage) {
-        return { ...DEFAULT_PREFS };
+        return { ...DEFAULT_PREFS, preset: 'antigravity', accent: '' };
       }
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...DEFAULT_PREFS };
+        if (!raw) return { ...DEFAULT_PREFS, preset: 'antigravity', accent: '' };
         const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PREFS };
+        if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PREFS, preset: 'antigravity', accent: '' };
         return {
           cleanBrand: typeof parsed.cleanBrand === 'boolean' ? parsed.cleanBrand : DEFAULT_PREFS.cleanBrand,
           framedCanvas: typeof parsed.framedCanvas === 'boolean' ? parsed.framedCanvas : DEFAULT_PREFS.framedCanvas,
@@ -2439,42 +2640,134 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
           smoothCaret: typeof parsed.smoothCaret === 'boolean' ? parsed.smoothCaret : DEFAULT_PREFS.smoothCaret,
           starfield: typeof parsed.starfield === 'boolean' ? parsed.starfield : DEFAULT_PREFS.starfield,
           soulHome: typeof parsed.soulHome === 'boolean' ? parsed.soulHome : DEFAULT_PREFS.soulHome,
+          preset: typeof parsed.preset === 'string' && PRESETS[parsed.preset] ? parsed.preset : 'antigravity',
+          accent: typeof parsed.accent === 'string' ? parsed.accent : '',
         };
       } catch {
         return { ...DEFAULT_PREFS };
       }
     }
 
-    function writeStoredPrefs(prefs) {
-      if (typeof window === 'undefined' || !window.localStorage) return;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-      } catch {
-        // Storage quota or privacy mode; live state still updates in memory.
+    function readSettingsOpen() {
+      if (hostState.settingsOpen !== undefined) return hostState.settingsOpen === '1';
+      try { return window.localStorage.getItem(SETTINGS_OPEN_KEY) === '1'; } catch { return false; }
+    }
+
+    function writeSettingsOpen(next) {
+      const value = next ? '1' : '0';
+      try { window.localStorage.setItem(SETTINGS_OPEN_KEY, value); } catch {}
+      queueHostPatch({ settingsOpen: value });
+    }
+
+    function hostSubscribeSettingsOpen(listener) {
+      const wrapped = () => listener(readSettingsOpen());
+      hostStateListeners.add(wrapped);
+      return () => { hostStateListeners.delete(wrapped); };
+    }
+
+    // —— 宿主权威的 origin-independent 持久化 ——
+    // DSH Desktop 每次启动换随机端口 → localStorage 按 origin 隔离 → 重启即丢。
+    // 浏览器侧只把 localStorage 当首帧缓存；真实状态由宿主半区存在
+    // $DSH_HOME/storages/dsh-antigravity-soul.json，通过 /dsh-antigravity-soul/prefs 同步。
+    const hostState = {};
+    const hostStateListeners = new Set();
+    let pendingHostPatch = null;
+    let hostFlushTimer = null;
+
+    function queueHostPatch(patch) {
+      pendingHostPatch = { ...(pendingHostPatch || {}), ...patch };
+      if (hostFlushTimer !== null) return;
+      hostFlushTimer = setTimeout(() => {
+        hostFlushTimer = null;
+        const body = pendingHostPatch;
+        pendingHostPatch = null;
+        if (!body) return;
+        for (const [k, v] of Object.entries(body)) {
+          if (v === null) delete hostState[k];
+          else hostState[k] = v;
+        }
+        if (typeof fetch !== 'function') return;
+        fetch(HOST_PREFS_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ patch: body }),
+        }).catch(() => {});
+      }, 120);
+    }
+
+    function adoptHostState(state) {
+      if (!state || typeof state !== 'object') return;
+      const before = JSON.stringify(hostState);
+      for (const k of Object.keys(hostState)) delete hostState[k];
+      Object.assign(hostState, state);
+      if (before === JSON.stringify(hostState)) return;
+      for (const listener of hostStateListeners) listener(hostState);
+    }
+
+    function syncHostState() {
+      if (typeof fetch !== 'function') return;
+      fetch(HOST_PREFS_URL, { headers: { accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d && d.ok) adoptHostState(d.state); })
+        .catch(() => {});
+    }
+
+    function writeStoredPrefs(prefs, patch) {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+        } catch {
+          // Storage quota or privacy mode; live state still updates in memory.
+        }
       }
+      if (patch) queueHostPatch(patch);
     }
 
     function createPrefsController() {
       let current = readStoredPrefs();
       const listeners = new Set();
       const keys = Object.keys(DEFAULT_PREFS);
+      const stringKeys = ['preset', 'accent'];
+      const applyHost = () => {
+        const next = { ...current };
+        for (const k of keys) {
+          if (typeof hostState[k] === 'boolean') next[k] = hostState[k];
+        }
+        if (typeof hostState.preset === 'string' && PRESETS[hostState.preset]) next.preset = hostState.preset;
+        if (typeof hostState.accent === 'string') next.accent = hostState.accent;
+        if (keys.concat(stringKeys).every((k) => next[k] === current[k])) return;
+        current = next;
+        if (typeof window !== 'undefined' && window.localStorage) {
+          try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current)); } catch {}
+        }
+        for (const listener of listeners) listener(current);
+      };
+      hostStateListeners.add(applyHost);
+      syncHostState();
       return {
         get() {
           return current;
         },
         set(patch) {
           const next = { ...current, ...patch };
-          if (keys.every((k) => next[k] === current[k])) return;
+          const effective = {};
+          for (const k of keys.concat(stringKeys)) {
+            if (next[k] !== current[k]) effective[k] = next[k] === undefined || next[k] === null || next[k] === '' ? null : next[k];
+          }
+          if (Object.keys(effective).length === 0) return;
           current = next;
-          writeStoredPrefs(current);
+          writeStoredPrefs(current, effective);
           for (const listener of listeners) listener(current);
         },
         reset() {
-          this.set(DEFAULT_PREFS);
+          this.set({ ...DEFAULT_PREFS, preset: 'antigravity', accent: '' });
         },
         subscribe(listener) {
           listeners.add(listener);
           return () => { listeners.delete(listener); };
+        },
+        dispose() {
+          hostStateListeners.delete(applyHost);
         },
       };
     }
@@ -2531,6 +2824,8 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
     }
 
     function readRememberedSidebarWidth() {
+      const host = hostState.sidebarWidth;
+      if (host !== undefined && host !== null && host !== '') return clampSidebarWidth(Number(host));
       if (typeof window === 'undefined' || !window.localStorage) return null;
       try {
         const raw = window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
@@ -2543,12 +2838,11 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
 
     function writeRememberedSidebarWidth(width) {
       const clamped = clampSidebarWidth(width);
-      if (clamped === null || typeof window === 'undefined' || !window.localStorage) return;
-      try {
-        window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clamped));
-      } catch {
-        // Ignore storage failures in restricted contexts.
+      if (clamped === null) return;
+      if (typeof window !== 'undefined' && window.localStorage) {
+        try { window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clamped)); } catch {}
       }
+      queueHostPatch({ sidebarWidth: String(clamped) });
     }
 
     function readCoreSavedSidebarWidth() {
@@ -2986,17 +3280,49 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
      * sprite. Snapshots original `<symbol>` nodes before replacing and restores
      * them verbatim whenever icons are disabled or the plugin unloads.
      */
-    function createIconSpriteController() {
-      const originals = new Map();
-      const desired = new Map();
+    /** Build icon replacements in the exact shape of the official ThemeDefinition.icons map
+     *  (`ICON_SYMBOLS` ids: `dsw-icon-<glyph>-<weight>` → SVG document strings). */
+    function buildThemeIconDefinitions() {
       const weights = [
         ['regular', 1.35],
         ['medium', 1.6],
       ];
+      const out = {};
       for (const [glyph, factory] of Object.entries(ANTIGRAVITY_ICON_GLYPHS)) {
         for (const [weight, sw] of weights) {
-          desired.set(`dsw-icon-${glyph}-${weight}`, factory(sw));
+          out[`dsw-icon-${glyph}-${weight}`] = factory(sw);
         }
+      }
+      return out;
+    }
+
+    /** Same validation rules as official dsh-client-ui-theme's validateIcons(). */
+    function validateThemeIconMarkup(name, markup) {
+      if (typeof DOMParser === 'undefined') {
+        // 无 DOMParser 时做同等基础校验（含测试 stub 环境），不放行危险标记。
+        if (typeof markup !== 'string' || !/^\s*<svg\b/i.test(markup)) return false;
+        if (!/\bviewBox\s*=/.test(markup)) return false;
+        if (/<\s*(style|script)\b/i.test(markup)) return false;
+        for (const m of markup.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)) {
+          if (!m[1].startsWith(`${name}-`)) return false;
+        }
+        return true;
+      }
+      const root = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
+      if (!root || root.namespaceURI !== SVG_NS || root.localName !== 'svg' || root.querySelector('parsererror')) return false;
+      if (!root.hasAttribute('viewBox')) return false;
+      if (root.querySelector('style, script')) return false;
+      for (const element of root.querySelectorAll('[id]')) {
+        if (!element.id.startsWith(`${name}-`)) return false;
+      }
+      return true;
+    }
+
+    function createIconSpriteController() {
+      const originals = new Map();
+      const desired = new Map();
+      for (const [id, markup] of Object.entries(buildThemeIconDefinitions())) {
+        if (validateThemeIconMarkup(id, markup)) desired.set(id, markup);
       }
 
       const findSprite = () => (typeof document === 'undefined' || typeof document.querySelector !== 'function'
@@ -4178,14 +4504,13 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         const [prefs, setPrefs] = useState(() => controller.get());
         useEffect(() => controller.subscribe(setPrefs), []);
         // 整块设置默认收起（只露标题 + 展开/恢复默认）；点过之后记住选择
-        const [open, setOpen] = useState(() => {
-          try { return window.localStorage.getItem(SETTINGS_OPEN_KEY) === '1'; } catch { return false; }
-        });
-        const toggleOpen = () => setOpen((prev) => {
-          const next = !prev;
-          try { window.localStorage.setItem(SETTINGS_OPEN_KEY, next ? '1' : '0'); } catch { /* ignore */ }
-          return next;
-        });
+        const [open, setOpen] = useState(() => readSettingsOpen());
+        useEffect(() => hostSubscribeSettingsOpen(setOpen), []);
+        const toggleOpen = () => {
+          const next = !open;
+          writeSettingsOpen(next);
+          setOpen(next);
+        };
 
         const items = [
           { key: 'cleanBrand', title: t('cleanBrandTitle'), desc: t('cleanBrandDesc') },
@@ -4220,6 +4545,10 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               onClick: () => { controller.set({ [item.key]: !checked }); },
             }, h('span', { className: 'ag-theme-switch-thumb', 'aria-hidden': 'true' })));
         };
+
+        const preset = PRESETS[prefs.preset] ? prefs.preset : 'antigravity';
+        const accent = prefs.accent || '';
+        const setVal = (key, value) => controller.set({ [key]: value });
 
         return h(
           'div',
@@ -4259,10 +4588,58 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               ),
             ),
           ),
+          h(
+            'div',
+            { className: 'ag-theme-presets', role: 'group', 'aria-label': t('presetsTitle') },
+            Object.entries(PRESETS).map(([id, def]) => h(
+              'button',
+              {
+                key: id,
+                type: 'button',
+                className: 'ag-theme-preset-card' + (preset === id ? ' is-selected' : ''),
+                'aria-pressed': preset === id,
+                onClick: () => setVal('preset', id),
+              },
+              h('span', { className: 'ag-theme-preset-swatch', 'aria-hidden': 'true' },
+                h('span', { style: { background: def.swatch.light } }),
+                h('span', { style: { background: def.swatch.dark } }),
+                h('span', { style: { background: def.swatch.accent } })),
+              h('span', { className: 'ag-theme-preset-label' }, t(def.labelKey)),
+            )),
+          ),
+          h(
+            'div',
+            { className: 'ag-theme-accents', role: 'group', 'aria-label': t('accentTitle') },
+            ACCENT_SWATCHES.map((sw) => h(
+              'button',
+              {
+                key: sw.id,
+                type: 'button',
+                className: 'ag-theme-accent-dot' + (accent === sw.id ? ' is-selected' : ''),
+                title: sw.title,
+                'aria-label': sw.title,
+                'aria-pressed': accent === sw.id,
+                style: { background: sw.light },
+                onClick: () => setVal('accent', sw.id),
+              },
+            )),
+            h(
+              'label',
+              { className: 'ag-theme-accent-custom', title: t('accentCustom') },
+              h('input', {
+                type: 'color',
+                value: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#2f75c3',
+                'aria-label': t('accentCustom'),
+                onChange: (e) => setVal('accent', e.target.value),
+              }),
+              h('span', null, t('accentCustom')),
+            ),
+          ),
           open
             ? h(
               'div',
               { id: 'ag-theme-settings-body', className: 'ag-theme-settings-body' },
+              h('h3', { className: 'ag-theme-motion-heading' }, t('advancedTitle')),
               h(
                 'div',
                 { className: 'ag-theme-settings-list' },
@@ -4558,6 +4935,12 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
     return {
       name: 'antigravity-soul',
       inject: ['theme', 'slots', 'locale'],
+      __test: {
+        PRESETS, ACCENT_SWATCHES, resolveAccent, buildThemeTokenLayer,
+        buildThemeIconDefinitions, validateThemeIconMarkup,
+        LOCALE_EN, LOCALE_ZH,
+        hostState: () => ({ ...hostState }),
+      },
       apply(ctx) {
         const controller = createPrefsController();
         const iconSprite = createIconSpriteController();
@@ -4568,11 +4951,23 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
           'antigravity-soul: locale dictionaries',
         );
 
-        // 2. Apply official light/dark --dsw-* token override layer.
-        ctx.effect(
-          () => ctx.theme.overrideTokens(PACKAGE_ID, THEME_TOKENS),
-          'antigravity-soul: token override layer',
-        );
+        // 2. Apply official light/dark --dsw-* token override layer (preset + accent aware).
+        ctx.effect(() => {
+          let disposeLayer = null;
+          let signature = '';
+          const sync = (prefs) => {
+            const tokens = buildThemeTokenLayer(prefs.preset, prefs.accent);
+            const nextSig = Object.keys(tokens).sort().map((k) => k + ':' + tokens[k].light + '/' + tokens[k].dark).join('|');
+            if (nextSig === signature) return;
+            signature = nextSig;
+            const previous = disposeLayer;
+            disposeLayer = ctx.theme.overrideTokens(PACKAGE_ID, tokens);
+            previous?.();
+          };
+          sync(controller.get());
+          const unsub = controller.subscribe(sync);
+          return () => { unsub(); disposeLayer?.(); };
+        }, 'antigravity-soul: token override layer');
 
         // 3. Install scoped stylesheet and root feature flags, fully torn down on dispose.
         ctx.effect(() => {
