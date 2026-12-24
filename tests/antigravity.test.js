@@ -225,3 +225,16 @@ test('发布包不含截图，字体为拉丁子集（woff2）', () => {
     assert.ok(buf.byteLength < 100 * 1024, `${f} 应完成子集化（实得 ${buf.byteLength} B）`)
   }
 })
+
+test('SeSoul 高级感 8 组排在第一组，色值与卡片一致', () => {
+  const sesoul = T.PALETTE_CARDS.filter((c) => c.group === 'SeSoul 高级感')
+  assert.equal(sesoul.length, 8)
+  assert.equal(sesoul[0].name, '雅墨玄黑')
+  assert.deepEqual(sesoul[0].colors, ['#1C2228', '#947862', '#F7F2EB'])
+  assert.equal(sesoul[7].name, '夜空墨蓝')
+  assert.deepEqual(sesoul[7].colors, ['#162A46', '#D8D0C1', '#F8F6F2'])
+  const entry = captureSettings()
+  const nodes = walk(entry.comp({ t: (k) => k }))
+  const groups = nodes.filter((n) => n.props && n.props.className === 'ag-theme-preset-group').map((n) => n.children[0])
+  assert.equal(groups[0], 'SeSoul 高级感')
+})

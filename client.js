@@ -2340,6 +2340,20 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
 }
 
 .ag-theme-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ag-theme-preset-group {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .6px;
+  color: var(--dsw-alias-label-tertiary);
+  margin-bottom: 5px;
+}
+
+.ag-theme-preset-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
@@ -4660,20 +4674,30 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
           h(
             'div',
             { className: 'ag-theme-presets', role: 'group', 'aria-label': t('presetsTitle') },
-            Object.entries(PRESETS).map(([id, def]) => h(
-              'button',
-              {
-                key: id,
-                type: 'button',
-                className: 'ag-theme-preset-card' + (preset === id ? ' is-selected' : ''),
-                'aria-pressed': preset === id,
-                title: def.colors.join(' · '),
-                onClick: () => setVal('preset', id),
-              },
-              h('span', { className: 'ag-theme-preset-swatch', 'aria-hidden': 'true' },
-                def.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
-              h('span', { className: 'ag-theme-preset-label' }, def.name),
-            )),
+            ['SeSoul 高级感', '蓝灰三色', 'Aura 双色', '原版'].flatMap((group) => {
+              const entries = Object.entries(PRESETS).filter(([, def]) => def.group === group);
+              if (!entries.length) return [];
+              return [
+                h('div', { key: 'group:' + group },
+                  h('div', { className: 'ag-theme-preset-group' }, group),
+                  h('div', { className: 'ag-theme-preset-grid' },
+                    entries.map(([id, def]) => h(
+                      'button',
+                      {
+                        key: id,
+                        type: 'button',
+                        className: 'ag-theme-preset-card' + (preset === id ? ' is-selected' : ''),
+                        'aria-pressed': preset === id,
+                        title: def.name + ' · ' + def.colors.join(' · '),
+                        onClick: () => setVal('preset', id),
+                      },
+                      h('span', { className: 'ag-theme-preset-swatch', 'aria-hidden': 'true' },
+                        def.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
+                      h('span', { className: 'ag-theme-preset-label' }, def.name),
+                    ))),
+                ),
+              ];
+            }),
           ),
           h(
             'div',
