@@ -2407,9 +2407,8 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
 .ag-theme-dropdown-menu {
   position: fixed;
   z-index: 20050;
-  min-width: 208px;
-  max-width: 280px;
-  max-height: min(70vh, 560px);
+  width: 236px;
+  max-height: 320px;
   overflow-y: auto;
   padding: 6px;
   border: 0.5px solid var(--dsw-alias-border-l3);
@@ -4683,14 +4682,11 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         const openPicker = (kind) => {
           if (picker && picker.kind === kind) { setPicker(null); return; }
           const r = pickerAnchorRef.current?.getBoundingClientRect?.();
-          let style = { top: 46, right: 16 };
+          let style = { top: 46, left: 16 };
           if (r && typeof window !== 'undefined') {
-            const right = Math.max(8, Math.round(window.innerWidth - r.right));
-            // 下方空间不足时向上展开，避免菜单掉出视口看起来「点一下就没了」
-            const below = window.innerHeight - r.bottom;
-            style = below < 260
-              ? { bottom: Math.round(window.innerHeight - r.top + 6), right }
-              : { top: Math.round(r.bottom + 6), right };
+            // 就近向下、与触发按钮左边缘对齐；超出右侧时收进视口，下方不够时菜单自身滚动
+            const left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - 248));
+            style = { top: Math.round(r.bottom + 6), left };
           }
           setPicker({ kind, style });
         };

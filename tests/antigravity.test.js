@@ -251,3 +251,10 @@ test('ReactDOM 已声明，且 createPortal 不可用时降级为 inline 渲染�
   assert.match(clientSrc, /const ReactDOM = require\('react-dom'\);/)
   assert.match(clientSrc, /typeof ReactDOM\?\.createPortal === 'function'/)
 })
+
+test('下拉菜单就近向下、左对齐、限高滚动（不向上顶到页面顶部）', () => {
+  assert.match(clientSrc, /style = \{ top: Math\.round\(r\.bottom \+ 6\), left \};/)
+  assert.doesNotMatch(clientSrc, /window\.innerHeight - r\.top/)
+  assert.match(clientSrc, /max-height: 320px/)
+  assert.match(clientSrc, /width: 236px/)
+})
