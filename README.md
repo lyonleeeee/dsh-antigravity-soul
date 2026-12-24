@@ -30,6 +30,8 @@
 
 其余 12 项外观开关 + 3 项动效开关保持原有语义；偏好保存在 `localStorage` 的 `dsh-antigravity-soul:prefs:v2`。
 
+整块开关默认收起（只露标题 + 说明），标题右侧有「展开 / 收起」按钮；展开状态记在 `localStorage` 的 `dsh-antigravity-soul:settings-open:v1`。
+
 ## 安装
 
 ```sh

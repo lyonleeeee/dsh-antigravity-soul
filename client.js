@@ -7,6 +7,8 @@ window.__ModuleLoader__.load({
     const PACKAGE_ID = 'dsh-antigravity-soul';
     const LOCALE_NS = 'antigravity-soul';
     const STORAGE_KEY = 'dsh-antigravity-soul:prefs:v2';
+    // 设置区折叠状态（用户点过就记住；没点过 = 默认收起，设置页不再被 17 个开关铺满）
+    const SETTINGS_OPEN_KEY = 'dsh-antigravity-soul:settings-open:v1';
     const SIDEBAR_WIDTH_STORAGE_KEY = 'dsh-antigravity-soul:sidebar-width:v1';
     const CORE_LAYOUT_WIDTHS_KEY = 'dsh.layout.widths';
     const SIDEBAR_MIN_WIDTH = 250;
@@ -87,6 +89,8 @@ window.__ModuleLoader__.load({
       soulHomeTitle: 'Antigravity home: whale watermark + greeting',
       soulHomeDesc: 'Match the Antigravity app home: a 112px faded DeepSeek whale watermark above the rotating greeting (zh/en), plus the soft top glow.',
       resetLabel: 'Reset defaults',
+      expandLabel: 'Expand',
+      collapseLabel: 'Collapse',
     });
 
     const LOCALE_ZH = Object.freeze({
@@ -129,6 +133,8 @@ window.__ModuleLoader__.load({
       soulHomeTitle: 'Antigravity 首页：鲸鱼水印 + 问候语',
       soulHomeDesc: '对齐 Antigravity 应用首页：112px 渐隐 DeepSeek 鲸鱼水印 + 中/英轮换问候语，以及顶部柔光。',
       resetLabel: '恢复默认',
+      expandLabel: '展开',
+      collapseLabel: '收起',
     });
 
     /**
@@ -2127,6 +2133,57 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   outline-offset: 2px;
 }
 
+.ag-theme-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.ag-theme-settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.ag-theme-settings-toggle:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.ag-theme-settings-toggle:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.ag-theme-settings-chevron {
+  display: inline-block;
+  font-size: 10px;
+  line-height: 1;
+  transform: rotate(-90deg);
+  transition: transform 140ms ease;
+}
+
+.ag-theme-settings-chevron.is-open {
+  transform: rotate(0deg);
+}
+
+.ag-theme-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .ag-theme-settings-list {
   display: flex;
   flex-direction: column;
@@ -2236,6 +2293,8 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   :root[data-ag-theme='1'][data-ag-framed='1'][data-ag-top-header='1'] [data-slot='root'] > [class*='_frame']:not([data-sidebar-drawer]) > [class*='_centerCol'] > [class*='_mainPanel']:not([data-global-panel]) [data-phase] header[data-window-drag] [data-conversation-tabs] [role='tab'],
   :root[data-ag-theme='1'][data-ag-dot-rail='1'] [data-conversation-scroll] button[data-index][class*='_mark']::before,
   .ag-theme-settings-reset,
+  .ag-theme-settings-toggle,
+  .ag-theme-settings-chevron,
   .ag-theme-switch,
   .ag-theme-switch-thumb {
     transition: none;
@@ -4118,6 +4177,15 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
       return function AntigravityThemeSettingsRow({ t }) {
         const [prefs, setPrefs] = useState(() => controller.get());
         useEffect(() => controller.subscribe(setPrefs), []);
+        // 整块设置默认收起（只露标题 + 展开/恢复默认）；点过之后记住选择
+        const [open, setOpen] = useState(() => {
+          try { return window.localStorage.getItem(SETTINGS_OPEN_KEY) === '1'; } catch { return false; }
+        });
+        const toggleOpen = () => setOpen((prev) => {
+          const next = !prev;
+          try { window.localStorage.setItem(SETTINGS_OPEN_KEY, next ? '1' : '0'); } catch { /* ignore */ }
+          return next;
+        });
 
         const items = [
           { key: 'cleanBrand', title: t('cleanBrandTitle'), desc: t('cleanBrandDesc') },
@@ -4155,7 +4223,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
 
         return h(
           'div',
-          { className: 'ag-theme-settings' },
+          { className: 'ag-theme-settings' + (open ? '' : ' is-collapsed') },
           h(
             'div',
             { className: 'ag-theme-settings-head' },
@@ -4166,23 +4234,45 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               h('div', { className: 'ag-theme-settings-desc' }, t('sectionDesc')),
             ),
             h(
-              'button',
-              {
-                type: 'button',
-                className: 'ag-theme-settings-reset',
-                onClick: () => { controller.reset(); },
-              },
-              t('resetLabel'),
+              'div',
+              { className: 'ag-theme-settings-actions' },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ag-theme-settings-toggle',
+                  'aria-expanded': open,
+                  'aria-controls': 'ag-theme-settings-body',
+                  onClick: toggleOpen,
+                },
+                h('span', { className: 'ag-theme-settings-chevron' + (open ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
+                t(open ? 'collapseLabel' : 'expandLabel'),
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'ag-theme-settings-reset',
+                  onClick: () => { controller.reset(); },
+                },
+                t('resetLabel'),
+              ),
             ),
           ),
-          h(
-            'div',
-            { className: 'ag-theme-settings-list' },
-            items.map(renderItem),
-          ),
-          h('h3', { className: 'ag-theme-motion-heading' }, t('motionTitle')),
-          h('div', { className: 'ag-theme-settings-desc' }, t('motionDesc')),
-          h('div', { className: 'ag-theme-settings-list' }, motionItems.map(renderItem)),
+          open
+            ? h(
+              'div',
+              { id: 'ag-theme-settings-body', className: 'ag-theme-settings-body' },
+              h(
+                'div',
+                { className: 'ag-theme-settings-list' },
+                items.map(renderItem),
+              ),
+              h('h3', { className: 'ag-theme-motion-heading' }, t('motionTitle')),
+              h('div', { className: 'ag-theme-settings-desc' }, t('motionDesc')),
+              h('div', { className: 'ag-theme-settings-list' }, motionItems.map(renderItem)),
+            )
+            : null,
         );
       };
     }
