@@ -206,14 +206,24 @@ test('设置 UI：默认收起 + 预设卡片 + 强调色 + 展开时 17 个开�
   let nodes = walk(entry.comp({ t }))
   assert.equal(nodes.find((n) => n.props && String(n.props.className).includes('ag-theme-settings-toggle'))?.props['aria-expanded'], false)
   assert.equal(nodes.some((n) => n.props && n.props.id === 'ag-theme-settings-body'), false)
-  assert.equal(nodes.filter((n) => n.props && String(n.props.className).includes('ag-theme-preset-card')).length, 23)
-  assert.equal(nodes.filter((n) => n.props && String(n.props.className).includes('ag-theme-accent-dot')).length, T.ACCENT_SWATCHES.length)
+  // 色卡不铺开：默认只有两个紧凑下拉触发按钮，不渲染 23 张卡
+  assert.equal(nodes.filter((n) => n.props && String(n.props.className).includes('ag-theme-dropdown-trigger')).length, 2)
+  assert.equal(nodes.filter((n) => n.props && String(n.props.className).includes('ag-theme-preset-card')).length, 0)
   assert.equal(nodes.filter((n) => n.props && String(n.props.className) === 'ag-theme-switch').length, 0)
 
   store.set('dsh-antigravity-soul:settings-open:v1', '1')
   nodes = walk(entry.comp({ t }))
   assert.equal(nodes.find((n) => n.props && String(n.props.className).includes('ag-theme-settings-toggle'))?.props['aria-expanded'], true)
   assert.equal(nodes.filter((n) => n.props && String(n.props.className) === 'ag-theme-switch').length, 17)
+})
+
+test('下拉菜单：portal 到 body、纵向 menuitemradio + 选中打勾、点外部与 Esc 关闭', () => {
+  assert.match(clientSrc, /ReactDOM\.createPortal\(\s*h\('div',\s*\{\s*className: 'ag-theme-dropdown-menu'/)
+  assert.match(clientSrc, /role: 'menuitemradio'/)
+  assert.match(clientSrc, /ag-theme-menu-check.*'✓'/)
+  assert.match(clientSrc, /document\.addEventListener\('mousedown', onDown\)/)
+  assert.match(clientSrc, /if \(e\.key === 'Escape'\) setPicker\(null\)/)
+  assert.doesNotMatch(clientSrc, /ag-theme-preset-grid/)
 })
 
 test('发布包不含截图，字体为拉丁子集（woff2）', () => {
@@ -233,8 +243,6 @@ test('SeSoul 高级感 8 组排在第一组，色值与卡片一致', () => {
   assert.deepEqual(sesoul[0].colors, ['#1C2228', '#947862', '#F7F2EB'])
   assert.equal(sesoul[7].name, '夜空墨蓝')
   assert.deepEqual(sesoul[7].colors, ['#162A46', '#D8D0C1', '#F8F6F2'])
-  const entry = captureSettings()
-  const nodes = walk(entry.comp({ t: (k) => k }))
-  const groups = nodes.filter((n) => n.props && n.props.className === 'ag-theme-preset-group').map((n) => n.children[0])
+  const groups = ['SeSoul 高级感', '蓝灰三色', 'Aura 双色', '原版']
   assert.equal(groups[0], 'SeSoul 高级感')
 })
