@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Antigravity 主题",
-    "description": "仿 Google Antigravity 桌面端的 DeepSeek Harness 主题插件，只换界面、不换品牌：保留 DeepSeek 鲸鱼与 HARNESS 字标及运行态鲸鱼，首页采用 Antigravity 版式（112px 渐隐鲸鱼水印 + 中/英轮换问候语 + 顶部柔光），输入框上方还原节日雪点带（细小雪点飘落并在框顶积成薄雪脊，窗口背景保持原样），四边铺满的连续表面（浅 #FFFFFF / 深 #070708，强调色 #2F75C3 / #2F71E3）。另含 250px 侧栏下限与折叠记忆、34 组模型厂商图标、内置离线 Inter 与 JetBrains Mono 字体、Antigravity 风格 Markdown 排版、输入框平滑光标与本地消息轻盈入场（实验性）。可在插件详情页或「设置 → 通用」实时调整各项开关。"
+    "description": "仿 Google Antigravity 桌面端的 DeepSeek Harness 主题插件：保留 DeepSeek 鲸鱼品牌与运行态鲸鱼，四边通铺连续表面（默认，可切回圆角内嵌画布），首页鲸鱼水印与中/英轮换问候语、输入框上方节日雪点带、250px 侧栏下限与折叠记忆、34 组模型厂商图标、离线 Inter / JetBrains Mono 字体、Antigravity Markdown 排版、平滑光标与本地消息入场。17 张 Lyon 原色卡按浅色 / 深色分类并原色直用（中英文双语卡名）：蓝灰 9（冰蓝冷灰 / 暖白藏蓝 / 暖灰藏蓝 / 冰蓝暖灰 / 冷瓷钢蓝 / 米白钢蓝 / 暖灰钢蓝 / 冰蓝藏蓝 / 冷瓷藏蓝）+ SeSoul 8，三色原色直铺底色与强调、不混色；14 种强调色 + 自定义 Hex；偏好经 DSH 官方 configForms 宿主持久化，首帧零闪烁。可在插件详情页或「设置 → 通用」实时调整。"
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "dsh-antigravity-soul",
   "version": "0.2.0",
-  "description": "Google Antigravity 风格的 DSH 主题插件（dsh-antigravity-soul）：保留 DeepSeek 鲸鱼品牌、运行态鲸鱼与鲸鱼首页水印，输入框上方节日雪点带，四边铺满的连续表面（浅 #FFFFFF / 深 #070708），250px 侧栏、34 组厂商图标、离线字体、Markdown 排版、平滑光标与消息入场。新增宿主侧持久化、配色预设与强调色、可收缩设置区。",
+  "description": "Google Antigravity 风格的 DSH 主题插件：保留 DeepSeek 鲸鱼品牌与运行态鲸鱼，四边通铺连续表面（默认），17 张 Lyon 原色卡（浅色 11 / 深色 6，中英文双语命名，三色卡原色直铺不混色），14 强调色 + 自定义 Hex，官方 configForms 宿主持久化与首帧零闪烁。",
   "icon": "./icon.svg",
   "keywords": [
     "dsh",
@@ -36,6 +36,7 @@
   "files": [
     "index.js",
     "client.js",
+    "theme-core.cjs",
     "cordis.patch.yml",
     "locale/*.json",
     "fonts",
@@ -65,11 +66,17 @@
         "@deepseek-ai/dsh-client-ui-brand-official",
         "@deepseek-ai/dsh-client-ui-settings-general",
         "@deepseek-ai/dsh-client-ui-plugin-manager",
-        "@deepseek-ai/dsh-client-locale"
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-primitives"
       ]
     }
   },
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "sync:core": "node scripts/sync-core.mjs",
+    "test": "node scripts/sync-core.mjs --check && node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.20.1"
   }
 }
