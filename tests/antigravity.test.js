@@ -217,11 +217,11 @@ test('设置 UI：默认收起 + 预设卡片 + 强调色 + 展开时 17 个开�
   assert.equal(nodes.filter((n) => n.props && String(n.props.className) === 'ag-theme-switch').length, 17)
 })
 
-test('下拉菜单：portal 到 body、纵向 menuitemradio + 选中打勾、点外部与 Esc 关闭', () => {
-  assert.match(clientSrc, /className: 'ag-theme-dropdown-menu'/)
+test('下拉菜单：锚定按钮的 absolute 菜单、纵向 menuitemradio + 选中打勾 + Esc 关闭', () => {
+  assert.match(clientSrc, /className: 'ag-theme-dropdown-anchor'/)
+  assert.match(clientSrc, /className: 'ag-theme-dropdown-menu', role: 'menu'/)
   assert.match(clientSrc, /role: 'menuitemradio'/)
   assert.match(clientSrc, /ag-theme-menu-check.*'✓'/)
-  assert.match(clientSrc, /document\.addEventListener\('mousedown', onDown\)/)
   assert.match(clientSrc, /if \(e\.key === 'Escape'\) setPicker\(null\)/)
   assert.doesNotMatch(clientSrc, /ag-theme-preset-grid/)
 })
@@ -247,14 +247,16 @@ test('SeSoul 高级感 8 组排在第一组，色值与卡片一致', () => {
   assert.equal(groups[0], 'SeSoul 高级感')
 })
 
-test('ReactDOM 已声明，且 createPortal 不可用时降级为 inline 渲染（不崩溃）', () => {
-  assert.match(clientSrc, /const ReactDOM = require\('react-dom'\);/)
-  assert.match(clientSrc, /typeof ReactDOM\?\.createPortal === 'function'/)
+test('下拉菜单不再依赖 ReactDOM.createPortal（避免渲染期 ReferenceError 打崩插件）', () => {
+  assert.doesNotMatch(clientSrc, /ReactDOM/)
+  assert.doesNotMatch(clientSrc, /createPortal/)
 })
 
-test('下拉菜单就近向下、左对齐、限高滚动（不向上顶到页面顶部）', () => {
-  assert.match(clientSrc, /style = \{ top: Math\.round\(r\.bottom \+ 6\), left \};/)
+test('下拉菜单就近挂在触发按钮下方、右对齐、限高滚动（不翻转到页面顶部）', () => {
+  assert.match(clientSrc, /\.ag-theme-dropdown-anchor \{\s*position: relative/)
+  assert.match(clientSrc, /\.ag-theme-dropdown-menu \{\s*position: absolute;\s*top: calc\(100% \+ 6px\);\s*right: 0;/)
   assert.doesNotMatch(clientSrc, /window\.innerHeight - r\.top/)
-  assert.match(clientSrc, /max-height: 320px/)
+  assert.doesNotMatch(clientSrc, /window\.innerHeight - r\.bottom/)
+  assert.match(clientSrc, /max-height: 360px/)
   assert.match(clientSrc, /width: 236px/)
 })

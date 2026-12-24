@@ -2,7 +2,6 @@ window.__ModuleLoader__.load({
   id: 'dsh-antigravity-soul',
   factory(require) {
     const React = require('react');
-    const ReactDOM = require('react-dom');
     const { createElement: h, useEffect, useId, useLayoutEffect, useRef, useState } = React;
 
     const PACKAGE_ID = 'dsh-antigravity-soul';
@@ -2404,17 +2403,25 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   flex: none;
 }
 
+.ag-theme-dropdown-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
 .ag-theme-dropdown-menu {
-  position: fixed;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
   z-index: 20050;
   width: 236px;
-  max-height: 320px;
+  max-height: 360px;
   overflow-y: auto;
   padding: 6px;
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: 12px;
   background: var(--dsw-alias-bg-overlay);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+  scrollbar-width: thin;
 }
 
 .ag-theme-menu-group {
@@ -2436,14 +2443,14 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   align-items: center;
   gap: 9px;
   width: 100%;
-  min-height: 32px;
-  padding: 5px 10px;
+  min-height: 40px;
+  padding: 6px 10px;
   border: none;
   border-radius: 8px;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
@@ -4675,41 +4682,17 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         const activeAccent = ACCENT_SWATCHES.find((sw) => sw.id === accent)
           || (/^#[0-9a-f]{6}$/i.test(accent) ? { id: accent, light: accent, title: t('accentCustom') } : null);
         const setVal = (key, value) => controller.set({ [key]: value });
-        // 下拉菜单式选择（与 DSH 原生语言菜单一致）：触发按钮 + 浮层纵向列表 + 选中打勾
-        const [picker, setPicker] = useState(null);   // { kind: 'palette' | 'accent', style }
-        const pickerAnchorRef = useRef(null);
-        const pickerMenuRef = useRef(null);
-        const openPicker = (kind) => {
-          if (picker && picker.kind === kind) { setPicker(null); return; }
-          const r = pickerAnchorRef.current?.getBoundingClientRect?.();
-          let style = { top: 46, left: 16 };
-          if (r && typeof window !== 'undefined') {
-            // 就近向下、与触发按钮左边缘对齐；超出右侧时收进视口，下方不够时菜单自身滚动
-            const left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - 248));
-            style = { top: Math.round(r.bottom + 6), left };
-          }
-          setPicker({ kind, style });
-        };
+        // 下拉菜单式选择（与 DSH 原生语言菜单一致）：按钮容器 relative + 菜单 absolute
+        // 紧贴按钮下方、右对齐、跟随滚动；不依赖 JS 算坐标，也不受 fixed/transform 坐标系漂移影响。
+        const [picker, setPicker] = useState(null);   // 'palette' | 'accent' | null
+        const togglePicker = (which) => setPicker((prev) => (prev === which ? null : which));
         const pickPalette = (id) => { setVal('preset', id); setPicker(null); };
         const pickAccent = (id) => { setVal('accent', id); setPicker(null); };
         useEffect(() => {
           if (!picker) return;
-          const onDown = (e) => {
-            const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
-            if (path.includes(pickerAnchorRef.current) || path.includes(pickerMenuRef.current)) return;
-            setPicker(null);
-          };
           const onKey = (e) => { if (e.key === 'Escape') setPicker(null); };
-          // 延后一拍注册，避免打开菜单的那次点击的冒泡事件立刻把它关掉
-          const timer = setTimeout(() => {
-            document.addEventListener('mousedown', onDown);
-            document.addEventListener('keydown', onKey);
-          }, 0);
-          return () => {
-            clearTimeout(timer);
-            document.removeEventListener('mousedown', onDown);
-            document.removeEventListener('keydown', onKey);
-          };
+          document.addEventListener('keydown', onKey);
+          return () => document.removeEventListener('keydown', onKey);
         }, [picker]);
 
         return h(
@@ -4750,48 +4733,24 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               ),
             ),
           ),
-          h('div', { className: 'ag-theme-picker-bar', ref: pickerAnchorRef },
+          h('div', { className: 'ag-theme-picker-bar' },
             h('span', { className: 'ag-theme-picker-label' }, t('presetsTitle')),
-            h('button', {
-              type: 'button',
-              className: 'ag-theme-dropdown-trigger',
-              'aria-haspopup': 'menu',
-              'aria-expanded': picker?.kind === 'palette',
-              onMouseDown: (e) => e.stopPropagation(),
-              onClick: () => openPicker('palette'),
-            },
-              h('span', { className: 'ag-theme-dropdown-swatches', 'aria-hidden': 'true' },
-                activeCard.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
-              h('span', null, activeCard.name),
-              h('span', { className: 'ag-theme-settings-chevron' + (picker?.kind === 'palette' ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
-            ),
-            h('span', { className: 'ag-theme-picker-label' }, t('accentTitle')),
-            h('button', {
-              type: 'button',
-              className: 'ag-theme-dropdown-trigger',
-              'aria-haspopup': 'menu',
-              'aria-expanded': picker?.kind === 'accent',
-              onMouseDown: (e) => e.stopPropagation(),
-              onClick: () => openPicker('accent'),
-            },
-              activeAccent
-                ? h('span', { className: 'ag-theme-dropdown-dot', style: { background: activeAccent.light }, 'aria-hidden': 'true' })
-                : null,
-              h('span', null, activeAccent ? activeAccent.title : t('accentCustom')),
-              h('span', { className: 'ag-theme-settings-chevron' + (picker?.kind === 'accent' ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
-            ),
-          ),
-          picker
-            ? (typeof ReactDOM?.createPortal === 'function' ? ReactDOM.createPortal : ((node) => node))(
-              h('div', {
-                className: 'ag-theme-dropdown-menu',
-                ref: pickerMenuRef,
-                role: 'menu',
-                style: picker.style,
-                onMouseDown: (e) => e.stopPropagation(),
+            h('span', { className: 'ag-theme-dropdown-anchor' },
+              h('button', {
+                type: 'button',
+                className: 'ag-theme-dropdown-trigger',
+                'aria-haspopup': 'menu',
+                'aria-expanded': picker === 'palette',
+                onClick: () => togglePicker('palette'),
               },
-                picker.kind === 'palette'
-                  ? ['SeSoul 高级感', '蓝灰三色', 'Aura 双色', '原版'].flatMap((group, gi) => {
+                h('span', { className: 'ag-theme-dropdown-swatches', 'aria-hidden': 'true' },
+                  activeCard.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
+                h('span', null, activeCard.name),
+                h('span', { className: 'ag-theme-settings-chevron' + (picker === 'palette' ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
+              ),
+              picker === 'palette'
+                ? h('div', { className: 'ag-theme-dropdown-menu', role: 'menu', 'aria-label': t('presetsTitle') },
+                  ['SeSoul 高级感', '蓝灰三色', 'Aura 双色', '原版'].flatMap((group, gi) => {
                     const entries = Object.entries(PRESETS).filter(([, def]) => def.group === group);
                     if (!entries.length) return [];
                     return [
@@ -4812,34 +4771,51 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
                         preset === id ? h('span', { className: 'ag-theme-menu-check', 'aria-hidden': 'true' }, '✓') : null,
                       )),
                     ];
-                  })
-                  : [
-                    ...ACCENT_SWATCHES.map((sw) => h('button', {
-                      key: sw.id,
-                      type: 'button',
-                      role: 'menuitemradio',
-                      'aria-checked': accent === sw.id,
-                      className: 'ag-theme-menu-item' + (accent === sw.id ? ' is-selected' : ''),
-                      onClick: () => pickAccent(sw.id),
-                    },
-                      h('span', { className: 'ag-theme-dropdown-dot', style: { background: sw.light }, 'aria-hidden': 'true' }),
-                      h('span', { className: 'ag-theme-menu-name' }, sw.title),
-                      accent === sw.id ? h('span', { className: 'ag-theme-menu-check', 'aria-hidden': 'true' }, '✓') : null,
-                    )),
-                    h('label', { key: 'custom', className: 'ag-theme-menu-custom' },
-                      h('input', {
-                        type: 'color',
-                        value: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#2f75c3',
-                        'aria-label': t('accentCustom'),
-                        onChange: (e) => pickAccent(e.target.value),
-                      }),
-                      h('span', null, t('accentCustom')),
-                    ),
-                  ],
+                  }))
+                : null,
+            ),
+            h('span', { className: 'ag-theme-picker-label' }, t('accentTitle')),
+            h('span', { className: 'ag-theme-dropdown-anchor' },
+              h('button', {
+                type: 'button',
+                className: 'ag-theme-dropdown-trigger',
+                'aria-haspopup': 'menu',
+                'aria-expanded': picker === 'accent',
+                onClick: () => togglePicker('accent'),
+              },
+                activeAccent
+                  ? h('span', { className: 'ag-theme-dropdown-dot', style: { background: activeAccent.light }, 'aria-hidden': 'true' })
+                  : null,
+                h('span', null, activeAccent ? activeAccent.title : t('accentCustom')),
+                h('span', { className: 'ag-theme-settings-chevron' + (picker === 'accent' ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
               ),
-              typeof ReactDOM?.createPortal === 'function' ? document.body : undefined,
-            )
-            : null,
+              picker === 'accent'
+                ? h('div', { className: 'ag-theme-dropdown-menu', role: 'menu', 'aria-label': t('accentTitle') },
+                  ACCENT_SWATCHES.map((sw) => h('button', {
+                    key: sw.id,
+                    type: 'button',
+                    role: 'menuitemradio',
+                    'aria-checked': accent === sw.id,
+                    className: 'ag-theme-menu-item' + (accent === sw.id ? ' is-selected' : ''),
+                    onClick: () => pickAccent(sw.id),
+                  },
+                    h('span', { className: 'ag-theme-dropdown-dot', style: { background: sw.light }, 'aria-hidden': 'true' }),
+                    h('span', { className: 'ag-theme-menu-name' }, sw.title),
+                    accent === sw.id ? h('span', { className: 'ag-theme-menu-check', 'aria-hidden': 'true' }, '✓') : null,
+                  )),
+                  h('label', { key: 'custom', className: 'ag-theme-menu-custom' },
+                    h('input', {
+                      type: 'color',
+                      value: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#2f75c3',
+                      'aria-label': t('accentCustom'),
+                      onChange: (e) => pickAccent(e.target.value),
+                    }),
+                    h('span', null, t('accentCustom')),
+                  ),
+                )
+                : null,
+            ),
+          ),
           open
             ? h(
               'div',
