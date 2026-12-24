@@ -1,7 +1,7 @@
 {
   "name": "dsh-antigravity-soul",
   "version": "0.2.0",
-  "description": "Google Antigravity 风格的 DSH 主题插件：保留 DeepSeek 鲸鱼品牌与运行态鲸鱼，四边通铺连续表面（默认），17 张 Lyon 原色卡（浅色 11 / 深色 6，中英文双语命名，三色卡原色直铺不混色），14 强调色 + 自定义 Hex，官方 configForms 宿主持久化与首帧零闪烁。",
+  "description": "仿 Google Antigravity 的 DeepSeek Harness 主题：保留 DeepSeek 鲸鱼品牌与运行态鲸鱼，四边通铺界面、鲸鱼水印首页、输入框雪点装饰；含 Antigravity 原版与 17 张浅色 / 深色原色配色卡（中英双语命名）、14 种强调色。",
   "icon": "./icon.svg",
   "keywords": [
     "dsh",
