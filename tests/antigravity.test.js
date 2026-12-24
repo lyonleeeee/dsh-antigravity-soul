@@ -170,6 +170,7 @@ test('Lyon 配色卡：22 张原色卡 + 原版，色值原样录入，无紫色
   const accentIds = T.ACCENT_SWATCHES.map((s) => s.id)
   assert.equal(accentIds.includes('violet'), false, '不使用紫色')
   assert.equal(accentIds.includes('gold'), false, '不使用金色')
+  assert.ok(T.ACCENT_SWATCHES.length >= 12, '强调色可供选择的种类要足够多')
 })
 
 test('配色卡 token 层：明暗成对的 --dsw-* 变量 + 强调色叠加', () => {
@@ -259,4 +260,25 @@ test('下拉菜单就近挂在触发按钮下方、右对齐、限高滚动（�
   assert.doesNotMatch(clientSrc, /window\.innerHeight - r\.bottom/)
   assert.match(clientSrc, /max-height: 360px/)
   assert.match(clientSrc, /width: 236px/)
+})
+
+test('配色/强调色两行是左标题右控件，触发按钮在右侧（不靠左）', () => {
+  assert.match(clientSrc, /\.ag-theme-picker-row \{\s*display: flex;\s*align-items: center;\s*justify-content: space-between;/)
+  assert.match(clientSrc, /\.ag-theme-picker-rows \{\s*display: flex;\s*flex-direction: column;/)
+  const entry = captureSettings()
+  const nodes = walk(entry.comp({ t: (k) => k }))
+  const rows = nodes.filter((n) => n.props && n.props.className === 'ag-theme-picker-row')
+  assert.equal(rows.length, 2)
+  for (const row of rows) {
+    const kids = walk(row)
+    assert.ok(kids.some((n) => n.props && n.props.className === 'ag-theme-dropdown-anchor'), '每行应有一个右侧触发按钮')
+    assert.ok(kids.some((n) => n.props && n.props.className === 'ag-theme-picker-row-title'), '每行应有左侧标题')
+  }
+})
+
+test('强调色下拉菜单是 14 色网格 + 自定义取色器', () => {
+  assert.match(clientSrc, /className: 'ag-theme-accent-grid'/)
+  assert.match(clientSrc, /className: 'ag-theme-accent-swatch'/)
+  assert.match(clientSrc, /ag-theme-accent-hex/)
+  assert.equal(T.ACCENT_SWATCHES.length, 14)
 })

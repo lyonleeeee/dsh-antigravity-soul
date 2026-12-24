@@ -613,9 +613,18 @@ window.__ModuleLoader__.load({
     const ACCENT_SWATCHES = Object.freeze([
       { id: 'steel', light: '#3472A1', dark: '#8AB4F8', title: '钢蓝' },
       { id: 'deep', light: '#09568C', dark: '#A8C7FA', title: '深蓝' },
+      { id: 'aegean', light: '#2095CD', dark: '#7FD1F5', title: '爱琴海蓝' },
+      { id: 'klein', light: '#003C96', dark: '#8FB4FF', title: '克莱因蓝' },
       { id: 'maple', light: '#17393B', dark: '#A7BFBF', title: '枫绿' },
       { id: 'forest', light: '#2C5838', dark: '#9EC7A8', title: '森林绿' },
+      { id: 'teal', light: '#2B4248', dark: '#7FB3B3', title: '静谧青' },
       { id: 'redwood', light: '#592E2E', dark: '#C89C85', title: '红棕' },
+      { id: 'clay', light: '#C89C85', dark: '#D9B49C', title: '豆沙裸' },
+      { id: 'sand', light: '#E6B388', dark: '#E6B388', title: '浅砂杏' },
+      { id: 'slate', light: '#353A47', dark: '#B8C4D1', title: '高级深灰' },
+      { id: 'night', light: '#162A46', dark: '#7EA0D0', title: '夜空墨蓝' },
+      { id: 'champagne', light: '#D8D0C1', dark: '#D8D0C1', title: '香槟银' },
+      { id: 'ink', light: '#1C2228', dark: '#8FA3B0', title: '雅墨黑' },
     ]);
 
     function resolveAccent(accent) {
@@ -2339,14 +2348,61 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   gap: 12px;
 }
 
-.ag-theme-picker-bar {
+.ag-theme-picker-rows {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
 }
 
-.ag-theme-picker-label {
+.ag-theme-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ag-theme-picker-row-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 19px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.ag-theme-accent-menu {
+  width: 248px;
+}
+
+.ag-theme-accent-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  padding: 6px 6px 8px;
+}
+
+.ag-theme-accent-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.ag-theme-accent-swatch:hover { transform: scale(1.1); }
+
+.ag-theme-accent-swatch.is-selected {
+  border-color: var(--dsw-alias-label-primary);
+  box-shadow: 0 0 0 2px var(--dsw-alias-bg-base);
+}
+
+.ag-theme-accent-swatch:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.ag-theme-accent-hex {
+  margin-left: auto;
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -2623,6 +2679,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   :root[data-ag-theme='1'][data-ag-dot-rail='1'] [data-conversation-scroll] button[data-index][class*='_mark']::before,
   .ag-theme-dropdown-trigger,
   .ag-theme-menu-item,
+  .ag-theme-accent-swatch,
   .ag-theme-settings-reset,
   .ag-theme-settings-toggle,
   .ag-theme-settings-chevron,
@@ -4733,87 +4790,93 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               ),
             ),
           ),
-          h('div', { className: 'ag-theme-picker-bar' },
-            h('span', { className: 'ag-theme-picker-label' }, t('presetsTitle')),
-            h('span', { className: 'ag-theme-dropdown-anchor' },
-              h('button', {
-                type: 'button',
-                className: 'ag-theme-dropdown-trigger',
-                'aria-haspopup': 'menu',
-                'aria-expanded': picker === 'palette',
-                onClick: () => togglePicker('palette'),
-              },
-                h('span', { className: 'ag-theme-dropdown-swatches', 'aria-hidden': 'true' },
-                  activeCard.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
-                h('span', null, activeCard.name),
-                h('span', { className: 'ag-theme-settings-chevron' + (picker === 'palette' ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
+          h('div', { className: 'ag-theme-picker-rows' },
+            h('div', { className: 'ag-theme-picker-row' },
+              h('span', { className: 'ag-theme-picker-row-title' }, t('presetsTitle')),
+              h('span', { className: 'ag-theme-dropdown-anchor' },
+                h('button', {
+                  type: 'button',
+                  className: 'ag-theme-dropdown-trigger',
+                  'aria-haspopup': 'menu',
+                  'aria-expanded': picker === 'palette',
+                  onClick: () => togglePicker('palette'),
+                },
+                  h('span', { className: 'ag-theme-dropdown-swatches', 'aria-hidden': 'true' },
+                    activeCard.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
+                  h('span', null, activeCard.name),
+                  h('span', { className: 'ag-theme-settings-chevron' + (picker === 'palette' ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
+                ),
+                picker === 'palette'
+                  ? h('div', { className: 'ag-theme-dropdown-menu', role: 'menu', 'aria-label': t('presetsTitle') },
+                    ['SeSoul 高级感', '蓝灰三色', 'Aura 双色', '原版'].flatMap((group, gi) => {
+                      const entries = Object.entries(PRESETS).filter(([, def]) => def.group === group);
+                      if (!entries.length) return [];
+                      return [
+                        gi > 0 ? h('div', { key: 'sep:' + group, className: 'ag-theme-menu-sep', role: 'separator' }) : null,
+                        h('div', { key: 'head:' + group, className: 'ag-theme-menu-group' }, group),
+                        ...entries.map(([id, def]) => h('button', {
+                          key: id,
+                          type: 'button',
+                          role: 'menuitemradio',
+                          'aria-checked': preset === id,
+                          className: 'ag-theme-menu-item' + (preset === id ? ' is-selected' : ''),
+                          title: def.colors.join(' · '),
+                          onClick: () => pickPalette(id),
+                        },
+                          h('span', { className: 'ag-theme-menu-swatches', 'aria-hidden': 'true' },
+                            def.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
+                          h('span', { className: 'ag-theme-menu-name' }, def.name),
+                          preset === id ? h('span', { className: 'ag-theme-menu-check', 'aria-hidden': 'true' }, '✓') : null,
+                        )),
+                      ];
+                    }))
+                  : null,
               ),
-              picker === 'palette'
-                ? h('div', { className: 'ag-theme-dropdown-menu', role: 'menu', 'aria-label': t('presetsTitle') },
-                  ['SeSoul 高级感', '蓝灰三色', 'Aura 双色', '原版'].flatMap((group, gi) => {
-                    const entries = Object.entries(PRESETS).filter(([, def]) => def.group === group);
-                    if (!entries.length) return [];
-                    return [
-                      gi > 0 ? h('div', { key: 'sep:' + group, className: 'ag-theme-menu-sep', role: 'separator' }) : null,
-                      h('div', { key: 'head:' + group, className: 'ag-theme-menu-group' }, group),
-                      ...entries.map(([id, def]) => h('button', {
-                        key: id,
+            ),
+            h('div', { className: 'ag-theme-picker-row' },
+              h('span', { className: 'ag-theme-picker-row-title' }, t('accentTitle')),
+              h('span', { className: 'ag-theme-dropdown-anchor' },
+                h('button', {
+                  type: 'button',
+                  className: 'ag-theme-dropdown-trigger',
+                  'aria-haspopup': 'menu',
+                  'aria-expanded': picker === 'accent',
+                  onClick: () => togglePicker('accent'),
+                },
+                  activeAccent
+                    ? h('span', { className: 'ag-theme-dropdown-dot', style: { background: activeAccent.light }, 'aria-hidden': 'true' })
+                    : null,
+                  h('span', null, activeAccent ? activeAccent.title : t('accentCustom')),
+                  h('span', { className: 'ag-theme-settings-chevron' + (picker === 'accent' ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
+                ),
+                picker === 'accent'
+                  ? h('div', { className: 'ag-theme-dropdown-menu ag-theme-accent-menu', role: 'menu', 'aria-label': t('accentTitle') },
+                    h('div', { className: 'ag-theme-accent-grid' },
+                      ACCENT_SWATCHES.map((sw) => h('button', {
+                        key: sw.id,
                         type: 'button',
                         role: 'menuitemradio',
-                        'aria-checked': preset === id,
-                        className: 'ag-theme-menu-item' + (preset === id ? ' is-selected' : ''),
-                        title: def.colors.join(' · '),
-                        onClick: () => pickPalette(id),
-                      },
-                        h('span', { className: 'ag-theme-menu-swatches', 'aria-hidden': 'true' },
-                          def.colors.map((c, i) => h('span', { key: i, style: { background: c } }))),
-                        h('span', { className: 'ag-theme-menu-name' }, def.name),
-                        preset === id ? h('span', { className: 'ag-theme-menu-check', 'aria-hidden': 'true' }, '✓') : null,
-                      )),
-                    ];
-                  }))
-                : null,
-            ),
-            h('span', { className: 'ag-theme-picker-label' }, t('accentTitle')),
-            h('span', { className: 'ag-theme-dropdown-anchor' },
-              h('button', {
-                type: 'button',
-                className: 'ag-theme-dropdown-trigger',
-                'aria-haspopup': 'menu',
-                'aria-expanded': picker === 'accent',
-                onClick: () => togglePicker('accent'),
-              },
-                activeAccent
-                  ? h('span', { className: 'ag-theme-dropdown-dot', style: { background: activeAccent.light }, 'aria-hidden': 'true' })
+                        'aria-checked': accent === sw.id,
+                        title: sw.title + ' · ' + sw.light,
+                        'aria-label': sw.title,
+                        className: 'ag-theme-accent-swatch' + (accent === sw.id ? ' is-selected' : ''),
+                        style: { background: sw.light },
+                        onClick: () => pickAccent(sw.id),
+                      })),
+                    ),
+                    h('label', { className: 'ag-theme-menu-custom' },
+                      h('input', {
+                        type: 'color',
+                        value: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#2f75c3',
+                        'aria-label': t('accentCustom'),
+                        onChange: (e) => pickAccent(e.target.value),
+                      }),
+                      h('span', null, t('accentCustom')),
+                      /^#[0-9a-f]{6}$/i.test(accent) ? h('code', { className: 'ag-theme-accent-hex' }, accent) : null,
+                    ),
+                  )
                   : null,
-                h('span', null, activeAccent ? activeAccent.title : t('accentCustom')),
-                h('span', { className: 'ag-theme-settings-chevron' + (picker === 'accent' ? ' is-open' : ''), 'aria-hidden': 'true' }, '▾'),
               ),
-              picker === 'accent'
-                ? h('div', { className: 'ag-theme-dropdown-menu', role: 'menu', 'aria-label': t('accentTitle') },
-                  ACCENT_SWATCHES.map((sw) => h('button', {
-                    key: sw.id,
-                    type: 'button',
-                    role: 'menuitemradio',
-                    'aria-checked': accent === sw.id,
-                    className: 'ag-theme-menu-item' + (accent === sw.id ? ' is-selected' : ''),
-                    onClick: () => pickAccent(sw.id),
-                  },
-                    h('span', { className: 'ag-theme-dropdown-dot', style: { background: sw.light }, 'aria-hidden': 'true' }),
-                    h('span', { className: 'ag-theme-menu-name' }, sw.title),
-                    accent === sw.id ? h('span', { className: 'ag-theme-menu-check', 'aria-hidden': 'true' }, '✓') : null,
-                  )),
-                  h('label', { key: 'custom', className: 'ag-theme-menu-custom' },
-                    h('input', {
-                      type: 'color',
-                      value: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#2f75c3',
-                      'aria-label': t('accentCustom'),
-                      onChange: (e) => pickAccent(e.target.value),
-                    }),
-                    h('span', null, t('accentCustom')),
-                  ),
-                )
-                : null,
             ),
           ),
           open
