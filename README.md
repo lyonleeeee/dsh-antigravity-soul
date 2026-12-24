@@ -4,11 +4,11 @@
 
 | 浅色 · 首页（原版） | 深色 · 首页（原版） |
 | --- | --- |
-| ![浅色首页](assets/screenshot-1-light-home.png) | ![深色首页](assets/screenshot-2-dark-home.png) |
+| ![浅色首页](assets/antigravity-original-light-home.png) | ![深色首页](assets/antigravity-original-dark-home.png) |
 
 | 浅色 · 无侧栏 | 深色 · 无侧栏 |
 | --- | --- |
-| ![浅色无侧栏](assets/screenshot-3-light-no-sidebar.png) | ![深色无侧栏](assets/screenshot-4-dark-no-sidebar.png) |
+| ![浅色无侧栏](assets/antigravity-original-light-collapsed.png) | ![深色无侧栏](assets/antigravity-original-dark-collapsed.png) |
 
 ## 特性
 
