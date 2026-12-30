@@ -5815,10 +5815,16 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
             } catch {}
             return typeof document !== 'undefined' && document.body && typeof document.body.hasAttribute === 'function' && document.body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light';
           };
+          let lastScheme = schemeOf();
           const syncPair = () => {
+            // overrideTokens 每次应用配色也会 emit theme/change（scheme 并未变）——只在
+            // colorScheme 真的切换时才自动配对，否则手动选的「原版 · 日夜双模」会被立刻抢回去。
+            const scheme = schemeOf();
+            if (scheme === lastScheme) return;
+            lastScheme = scheme;
             const p = controller.get();
             if (!p.autoPair) return;
-            const scheme = schemeOf();
+            if (resolvePresetMode(p.preset) === 'both') return; // 原版是日夜双模基线，不参与自动配对抢卡
             const target = scheme === 'dark' ? p.pairDark : p.pairLight;
             if (!target || !PRESETS[target] || PRESETS[target].mode !== scheme) return;
             if (p.preset !== target) controller.set({ preset: target });

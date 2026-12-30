@@ -738,3 +738,8 @@ test('原版是日夜双模：不归浅色组、不强制切外观、token 同�
   assert.equal(controller.get().preset, 'antigravity')
   assert.equal(modes.length, 0, '原版不得强行切换到浅色外观')
 })
+
+test('深浅配对只在 colorScheme 真的变化时动作：同 scheme 的 theme/change（overrideTokens 也会发）不得抢回手动选的预设', () => {
+  assert.match(clientSrc, /let lastScheme = schemeOf\(\)/)
+  assert.match(clientSrc, /if \(scheme === lastScheme\) return;\s*\n\s*lastScheme = scheme;/)
+})
