@@ -1,6 +1,6 @@
 {
   "name": "dsh-antigravity-soul",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "仿 Google Antigravity 的 DeepSeek Harness 主题：保留 DeepSeek 鲸鱼品牌与运行态鲸鱼，四边通铺界面、鲸鱼水印首页、输入框雪点装饰；含 Antigravity 原版与 17 张浅色 / 深色原色配色卡（中英双语命名）、14 种强调色。",
   "icon": "./icon.svg",
   "keywords": [
@@ -74,7 +74,8 @@
   },
   "scripts": {
     "sync:core": "node scripts/sync-core.mjs",
-    "test": "node scripts/sync-core.mjs --check && node --test tests/*.test.js"
+    "test": "node scripts/sync-core.mjs --check && node --test tests/*.test.js",
+    "audit:dsh": "node scripts/audit-dsh-compat.mjs"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "3.20.1"

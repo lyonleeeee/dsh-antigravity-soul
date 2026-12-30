@@ -34,7 +34,11 @@ const AgSoulCore = (() => {
     smoothCaret: true,
     starfield: true,
     soulHome: true,
+    autoPair: false,
   });
+
+  const SNOW_LEVELS = Object.freeze(['low', 'medium', 'high']);
+  const DEFAULT_SNOW_LEVEL = 'medium';
 
   const ROOT_ATTR_BY_PREF = Object.freeze({
     cleanBrand: 'data-ag-clean-brand',
@@ -280,7 +284,14 @@ const AgSoulCore = (() => {
     ),
   );
 
-  const DEFAULT_FULL_PREFS = Object.freeze({ ...DEFAULT_PREFS, preset: DEFAULT_PRESET, accent: '' });
+  const DEFAULT_FULL_PREFS = Object.freeze({
+    ...DEFAULT_PREFS,
+    preset: DEFAULT_PRESET,
+    accent: '',
+    snowLevel: DEFAULT_SNOW_LEVEL,
+    pairLight: 'tri-1',
+    pairDark: 'sesoul-ink',
+  });
   const PREF_BOOL_KEYS = Object.freeze(Object.keys(DEFAULT_PREFS));
 
   function normalizePreset(raw) {
@@ -298,7 +309,18 @@ const AgSoulCore = (() => {
     return raw.startsWith('#') ? raw.toLowerCase() : raw;
   }
 
-  /** Normalize to the complete 19-field preference object. */
+  function normalizeSnowLevel(raw) {
+    return SNOW_LEVELS.includes(raw) ? raw : DEFAULT_SNOW_LEVEL;
+  }
+
+  /** Pair partners must name an existing preset of the matching appearance family, else ''. */
+  function normalizePairPreset(raw, mode) {
+    if (typeof raw !== 'string' || raw === '' || !Object.hasOwn(PRESETS, raw)) return '';
+    if (PRESETS[raw].mode !== mode) return '';
+    return raw;
+  }
+
+  /** Normalize to the complete 23-field preference object. */
   function normalizePrefs(raw) {
     const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const out = {};
@@ -307,6 +329,9 @@ const AgSoulCore = (() => {
     }
     out.preset = normalizePreset(src.preset);
     out.accent = normalizeAccent(src.accent);
+    out.snowLevel = normalizeSnowLevel(src.snowLevel);
+    out.pairLight = normalizePairPreset(src.pairLight, 'light');
+    out.pairDark = normalizePairPreset(src.pairDark, 'dark');
     return out;
   }
 
@@ -372,6 +397,10 @@ const AgSoulCore = (() => {
     DEFAULT_PREFS,
     DEFAULT_FULL_PREFS,
     PREF_BOOL_KEYS,
+    SNOW_LEVELS,
+    DEFAULT_SNOW_LEVEL,
+    normalizeSnowLevel,
+    normalizePairPreset,
     ROOT_ATTR_BY_PREF,
     THEME_TOKENS,
     PALETTE_CARDS,

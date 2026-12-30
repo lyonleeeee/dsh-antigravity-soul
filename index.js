@@ -34,10 +34,17 @@ export const name = 'antigravity-soul';
 export const inject = [];
 
 const PACKAGE_ROOT = dirname(fileURLToPath(import.meta.url));
+const PKG = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'package.json'), 'utf8'));
 const FONTS_DIR = join(PACKAGE_ROOT, 'fonts');
 export const FONT_ROUTE_PREFIX = '/dsh-antigravity-soul/fonts';
 export { SETTINGS_NAMESPACE };
 export const BOOT_PREFS_GLOBAL = '__AG_SOUL_BOOT_PREFS__';
+export const BOOT_META_GLOBAL = '__AG_SOUL_BOOT_META__';
+/** Static facts for the in-app self-check panel (version + declared DSH range). */
+export const SOUL_META = Object.freeze({
+  version: PKG.version || '',
+  enginesDsh: (PKG.engines && PKG.engines.dsh) || '',
+});
 
 const BOOL_SCHEMA_DICT = {};
 for (const key of PREF_BOOL_KEYS) {
@@ -51,6 +58,9 @@ export const Config = z.object({
   // validation on existing profiles; readHostPrefs()/client normalize unknown ids to DEFAULT_PRESET.
   preset: z.string().default(DEFAULT_PRESET).volatile(),
   accent: z.string().default('').volatile(),
+  snowLevel: z.string().default(DEFAULT_FULL_PREFS.snowLevel).volatile(),
+  pairLight: z.string().default(DEFAULT_FULL_PREFS.pairLight).volatile(),
+  pairDark: z.string().default(DEFAULT_FULL_PREFS.pairDark).volatile(),
 });
 
 function resolveLegacyStateFile() {
@@ -102,7 +112,7 @@ export async function migrateLegacyState(settingsService, legacyFile = resolveLe
 
   const legacy = normalizePrefs(readLegacyState(legacyFile));
   const rawLegacy = readLegacyState(legacyFile);
-  const allowed = new Set([...PREF_BOOL_KEYS, 'preset', 'accent']);
+  const allowed = new Set([...PREF_BOOL_KEYS, 'preset', 'accent', 'snowLevel', 'pairLight', 'pairDark']);
   const descriptors = settingsService.describe() || [];
   const descriptor = descriptors.find((row) => row && row.ns === SETTINGS_NAMESPACE);
   if (!descriptor) return { migrated: false, reason: 'namespace-not-served' };
@@ -181,6 +191,7 @@ export function buildSoulBootInjections(prefs, table) {
   return [
     { kind: 'style', text: buildPrepaintStyle(table, clean) },
     { kind: 'global', name: BOOT_PREFS_GLOBAL, value: clean },
+    { kind: 'global', name: BOOT_META_GLOBAL, value: SOUL_META },
     { kind: 'script', placement: 'body', text: buildBootBodyScript() },
   ];
 }

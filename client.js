@@ -67,7 +67,11 @@ window.__ModuleLoader__.load({
         smoothCaret: true,
         starfield: true,
         soulHome: true,
+        autoPair: false,
       });
+
+      const SNOW_LEVELS = Object.freeze(['low', 'medium', 'high']);
+      const DEFAULT_SNOW_LEVEL = 'medium';
 
       const ROOT_ATTR_BY_PREF = Object.freeze({
         cleanBrand: 'data-ag-clean-brand',
@@ -313,7 +317,14 @@ window.__ModuleLoader__.load({
         ),
       );
 
-      const DEFAULT_FULL_PREFS = Object.freeze({ ...DEFAULT_PREFS, preset: DEFAULT_PRESET, accent: '' });
+      const DEFAULT_FULL_PREFS = Object.freeze({
+        ...DEFAULT_PREFS,
+        preset: DEFAULT_PRESET,
+        accent: '',
+        snowLevel: DEFAULT_SNOW_LEVEL,
+        pairLight: 'tri-1',
+        pairDark: 'sesoul-ink',
+      });
       const PREF_BOOL_KEYS = Object.freeze(Object.keys(DEFAULT_PREFS));
 
       function normalizePreset(raw) {
@@ -331,7 +342,18 @@ window.__ModuleLoader__.load({
         return raw.startsWith('#') ? raw.toLowerCase() : raw;
       }
 
-      /** Normalize to the complete 19-field preference object. */
+      function normalizeSnowLevel(raw) {
+        return SNOW_LEVELS.includes(raw) ? raw : DEFAULT_SNOW_LEVEL;
+      }
+
+      /** Pair partners must name an existing preset of the matching appearance family, else ''. */
+      function normalizePairPreset(raw, mode) {
+        if (typeof raw !== 'string' || raw === '' || !Object.hasOwn(PRESETS, raw)) return '';
+        if (PRESETS[raw].mode !== mode) return '';
+        return raw;
+      }
+
+      /** Normalize to the complete 23-field preference object. */
       function normalizePrefs(raw) {
         const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
         const out = {};
@@ -340,6 +362,9 @@ window.__ModuleLoader__.load({
         }
         out.preset = normalizePreset(src.preset);
         out.accent = normalizeAccent(src.accent);
+        out.snowLevel = normalizeSnowLevel(src.snowLevel);
+        out.pairLight = normalizePairPreset(src.pairLight, 'light');
+        out.pairDark = normalizePairPreset(src.pairDark, 'dark');
         return out;
       }
 
@@ -405,6 +430,10 @@ window.__ModuleLoader__.load({
         DEFAULT_PREFS,
         DEFAULT_FULL_PREFS,
         PREF_BOOL_KEYS,
+        SNOW_LEVELS,
+        DEFAULT_SNOW_LEVEL,
+        normalizeSnowLevel,
+        normalizePairPreset,
         ROOT_ATTR_BY_PREF,
         THEME_TOKENS,
         PALETTE_CARDS,
@@ -433,6 +462,7 @@ window.__ModuleLoader__.load({
       PRESETS, PALETTE_CARDS, ACCENT_SWATCHES, DEFAULT_PRESET, THEME_TOKENS,
       normalizeHex6, normalizePrefs, resolveCardPalette,
       resolvePresetMode, resolveAccent, buildThemeTokenLayer,
+      SNOW_LEVELS, contrastRatio,
     } = AgSoulCore;
 
     const LOCALE_EN = Object.freeze({
@@ -488,6 +518,38 @@ window.__ModuleLoader__.load({
       paletteEmpty: 'No matching palettes',
       hexLabel: 'Custom hex',
       applyLabel: 'Apply',
+      snowLevelTitle: 'Snow density',
+      snowLevelLow: 'Light',
+      snowLevelMedium: 'Medium',
+      snowLevelHigh: 'Rich',
+      pairTitle: 'Light / dark pairing',
+      pairAuto: 'Auto-switch with appearance',
+      pairLightLabel: 'Light card',
+      pairDarkLabel: 'Dark card',
+      pairUnset: 'Not set',
+      themePackTitle: 'Theme pack',
+      exportPack: 'Export',
+      importPack: 'Import',
+      exportDone: 'Theme pack exported.',
+      exportFail: 'Could not export here.',
+      importDone: 'Theme pack imported.',
+      importFail: 'Not a valid Antigravity theme pack.',
+      contrastGood: 'Contrast {n}:1 · readable',
+      contrastLow: 'Contrast {n}:1 · low, may be hard to read',
+      selfCheckTitle: 'Self-check',
+      selfCheckVersion: 'Plugin',
+      selfCheckDsh: 'DSH',
+      selfCheckCompat: 'Declared range',
+      selfCheckCompatOk: '✓ compatible',
+      selfCheckCompatWarn: '⚠ outside declared range',
+      selfCheckTheme: 'Theme applied',
+      selfCheckThemeOk: '✓ active',
+      selfCheckThemeOff: '✗ not applied',
+      selfCheckTokens: 'Token overrides',
+      selfCheckPrefs: 'Preference store',
+      selfCheckPrefsOk: 'configForms connected',
+      selfCheckPrefsFallback: 'defaults only (configForms unavailable)',
+      selfCheckAppearance: 'Appearance',
     });
 
     const LOCALE_ZH = Object.freeze({
@@ -543,6 +605,38 @@ window.__ModuleLoader__.load({
       paletteEmpty: '没有匹配的色卡',
       hexLabel: '自定义 Hex',
       applyLabel: '应用',
+      snowLevelTitle: '雪点强度',
+      snowLevelLow: '少',
+      snowLevelMedium: '标准',
+      snowLevelHigh: '多',
+      pairTitle: '深浅配对',
+      pairAuto: '随外观自动切换',
+      pairLightLabel: '浅色卡',
+      pairDarkLabel: '深色卡',
+      pairUnset: '未设置',
+      themePackTitle: '主题包',
+      exportPack: '导出',
+      importPack: '导入',
+      exportDone: '主题包已导出。',
+      exportFail: '当前环境无法导出。',
+      importDone: '主题包已导入。',
+      importFail: '不是有效的 Antigravity 主题包。',
+      contrastGood: '对比度 {n}:1 · 可读',
+      contrastLow: '对比度 {n}:1 · 偏低，可能看不清',
+      selfCheckTitle: '自检',
+      selfCheckVersion: '插件',
+      selfCheckDsh: 'DSH',
+      selfCheckCompat: '声明范围',
+      selfCheckCompatOk: '✓ 兼容',
+      selfCheckCompatWarn: '⚠ 超出声明范围',
+      selfCheckTheme: '主题生效',
+      selfCheckThemeOk: '✓ 已生效',
+      selfCheckThemeOff: '✗ 未生效',
+      selfCheckTokens: 'Token 覆盖',
+      selfCheckPrefs: '偏好存储',
+      selfCheckPrefsOk: 'configForms 已连接',
+      selfCheckPrefsFallback: '仅默认值（configForms 未连接）',
+      selfCheckAppearance: '外观',
     });
 
     /**
@@ -2675,6 +2769,147 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
   cursor: default;
 }
 
+.ag-hex-contrast {
+  flex: 1 1 100%;
+  order: 9;
+  padding: 4px 2px 0;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.ag-hex-contrast.is-low {
+  color: var(--dsw-alias-state-warn-primary, #d99f3e);
+}
+
+.ag-theme-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.ag-theme-seg-btn {
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ag-theme-seg-btn:hover { color: var(--dsw-alias-label-primary); }
+
+.ag-theme-seg-btn.is-selected {
+  background: var(--dsw-alias-appearance-selected-fill, var(--dsw-alias-bg-layer-3));
+  color: var(--dsw-alias-label-primary);
+}
+
+.ag-theme-seg-btn:focus-visible,
+.ag-theme-pack-btn:focus-visible,
+.ag-theme-pair-select:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.ag-theme-pair-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.ag-theme-pair-selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ag-theme-pair-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.ag-theme-pair-select {
+  height: 26px;
+  max-width: 140px;
+  padding: 0 6px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.ag-theme-pack-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.ag-theme-pack-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ag-theme-pack-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+.ag-theme-pack-note {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.ag-theme-selfcheck {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 0.5px dashed var(--dsw-alias-border-l3);
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.ag-theme-selfcheck-title {
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: .4px;
+  color: var(--dsw-alias-label-secondary);
+  margin-bottom: 4px;
+}
+
+.ag-theme-selfcheck-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ag-theme-selfcheck-value {
+  color: var(--dsw-alias-label-secondary);
+  text-align: right;
+  word-break: break-word;
+}
+
 .ag-theme-settings-list {
   display: flex;
   flex-direction: column;
@@ -2966,6 +3201,9 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
       return {
         get() {
           return current;
+        },
+        hasForm() {
+          return !!(form && typeof form.mutate === 'function');
         },
         set(patch) {
           if (disposed) return;
@@ -4704,6 +4942,42 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
       return normalizeHex6(text.startsWith('#') ? text : '#' + text);
     }
 
+    // —— 主题包（可迁移的偏好导出）——
+    const THEME_PACK_SCHEMA = 'dsh-antigravity-soul/theme-pack';
+    const THEME_PACK_VERSION = 1;
+    const THEME_PACK_KEYS = Object.keys(DEFAULT_FULL_PREFS);
+
+    /** Build the portable JSON document for the current preferences. */
+    function buildThemePack(prefs) {
+      const p = normalizePrefs(prefs);
+      const out = {};
+      for (const k of THEME_PACK_KEYS) out[k] = p[k];
+      return { schema: THEME_PACK_SCHEMA, version: THEME_PACK_VERSION, exportedAt: new Date().toISOString(), prefs: out };
+    }
+
+    /** Parse + validate a theme-pack JSON text → patch of known keys. Never mutates anything. */
+    function parseThemePack(text) {
+      let doc;
+      try { doc = typeof text === 'string' ? JSON.parse(text) : text; } catch { return { ok: false, error: 'invalid-json' }; }
+      if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return { ok: false, error: 'invalid-pack' };
+      if (doc.schema !== THEME_PACK_SCHEMA) return { ok: false, error: 'unknown-schema' };
+      const src = doc.prefs && typeof doc.prefs === 'object' && !Array.isArray(doc.prefs) ? doc.prefs : null;
+      if (!src) return { ok: false, error: 'missing-prefs' };
+      const normalized = normalizePrefs(src);
+      const patch = {};
+      for (const k of THEME_PACK_KEYS) if (Object.hasOwn(src, k)) patch[k] = normalized[k];
+      if (Object.keys(patch).length === 0) return { ok: false, error: 'empty-pack' };
+      return { ok: true, prefs: patch };
+    }
+
+    /** Basic compatibility check for the self-check panel: matching the caret's minor line. */
+    function checkDshCompat(dshVersion, range) {
+      if (!dshVersion || !range) return null;
+      const m = /^\^0\.(\d+)\./.exec(String(range).trim());
+      if (!m) return null;
+      return String(dshVersion).startsWith('0.' + m[1] + '.');
+    }
+
     function renderSwatchStrip(colors) {
       return h('span', { className: 'ag-swatch-strip', 'aria-hidden': 'true' },
         colors.map((c, i) => h('span', { key: i, style: { background: c } })));
@@ -4779,6 +5053,9 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         const [picker, setPicker] = useState(null); // 'palette' | 'accent' | null
         const [paletteQuery, setPaletteQuery] = useState('');
         const [accentHexDraft, setAccentHexDraft] = useState('');
+        const [packNote, setPackNote] = useState('');
+        const packNotes = { done: t('importDone'), fail: t('importFail'), exported: t('exportDone'), exportFail: t('exportFail') };
+        const importInputRef = useRef(null);
 
         const togglePicker = (which) => {
           if (picker !== which) {
@@ -4791,8 +5068,12 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         const closePicker = (which) => setPicker((prev) => (prev === which ? null : prev));
 
         const pickPalette = (id) => {
-          controller.set({ preset: id });
-          actions.syncThemeMode?.(resolvePresetMode(id));
+          const mode = resolvePresetMode(id);
+          const patch = { preset: id };
+          // 开了「深浅配对」时，选中的卡同时记为该外观的伙伴卡
+          if (prefs.autoPair) patch[mode === 'dark' ? 'pairDark' : 'pairLight'] = id;
+          controller.set(patch);
+          actions.syncThemeMode?.(mode);
           setPicker(null);
         };
         const pickAccent = (value) => {
@@ -4802,6 +5083,53 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         const commitAccentHex = () => {
           const hex = normalizeHexInput(accentHexDraft);
           if (hex) pickAccent(hex);
+        };
+        const appearanceOf = () => (typeof document !== 'undefined' && document.body && typeof document.body.hasAttribute === 'function' && document.body.hasAttribute('data-ds-dark-theme')) ? 'dark' : 'light';
+        const toggleAutoPair = () => {
+          const next = !prefs.autoPair;
+          const patch = { autoPair: next };
+          if (next) {
+            const scheme = appearanceOf();
+            const fallback = resolvePresetMode(preset) === scheme ? preset : '';
+            const target = (scheme === 'dark' ? prefs.pairDark : prefs.pairLight) || fallback;
+            if (target && PRESETS[target] && PRESETS[target].mode === scheme) patch.preset = target;
+            if (scheme === 'light' && !prefs.pairLight && fallback) patch.pairLight = fallback;
+            if (scheme === 'dark' && !prefs.pairDark && fallback) patch.pairDark = fallback;
+          }
+          controller.set(patch);
+        };
+        const exportThemePack = () => {
+          try {
+            const payload = buildThemePack(prefs);
+            if (typeof Blob !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function' || typeof document === 'undefined') {
+              setPackNote(packNotes.exportFail); return;
+            }
+            const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'antigravity-soul-theme.json';
+            if (document.body && typeof document.body.appendChild === 'function') document.body.appendChild(link);
+            if (typeof link.click === 'function') link.click();
+            if (typeof link.remove === 'function') link.remove();
+            setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1000);
+            setPackNote(packNotes.exported);
+          } catch { setPackNote(packNotes.exportFail); }
+        };
+        const importThemePack = (event) => {
+          const input = event && event.target;
+          const file = input && input.files && input.files[0];
+          if (input) { try { input.value = ''; } catch {} }
+          if (!file) return;
+          const read = typeof file.text === 'function' ? file.text() : '';
+          Promise.resolve(read).then((text) => {
+            const parsed = parseThemePack(text);
+            if (!parsed.ok) { setPackNote(packNotes.fail); return; }
+            controller.set(parsed.prefs);
+            if (typeof parsed.prefs.preset === 'string' && PRESETS[parsed.prefs.preset]) {
+              actions.syncThemeMode?.(resolvePresetMode(parsed.prefs.preset));
+            }
+            setPackNote(packNotes.done);
+          }).catch(() => setPackNote(packNotes.fail));
         };
         const renderHexFooter = (draft, setDraft, commit, fallbackHex) => {
           const validDraft = normalizeHexInput(draft);
@@ -4829,7 +5157,15 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               type: 'button', className: 'ag-hex-apply',
               disabled: !validDraft,
               onClick: commit,
-            }, t('applyLabel')));
+            }, t('applyLabel')),
+            (() => {
+              if (!validDraft) return null;
+              const bg = cardPalette.bg || (resolvePresetMode(preset) === 'dark' ? '#070708' : '#ffffff');
+              const ratio = contrastRatio(validDraft, bg);
+              const low = ratio < 4.5;
+              const label = (low ? t('contrastLow') : t('contrastGood')).replace('{n}', ratio.toFixed(1));
+              return h('div', { className: 'ag-hex-contrast' + (low ? ' is-low' : ''), role: 'status' }, label);
+            })());
         };
 
         const renderTrigger = (which, inner, titleText) => h('button', {
@@ -4956,6 +5292,15 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
             renderHexFooter(accentHexDraft, setAccentHexDraft, commitAccentHex, accentDot || '#2F75C3')),
         });
 
+        const meta = (typeof globalThis !== 'undefined' && globalThis.__AG_SOUL_BOOT_META__) || null;
+        const dshBoot = (typeof globalThis !== 'undefined' && globalThis.__DSH_BOOT__) || null;
+        const dshVersion = dshBoot && dshBoot.release && typeof dshBoot.release === 'object' ? String(dshBoot.release.version || '') : '';
+        const compat = checkDshCompat(dshVersion, meta && meta.enginesDsh);
+        const themeApplied = typeof document !== 'undefined' && document.documentElement && typeof document.documentElement.getAttribute === 'function' && document.documentElement.getAttribute('data-ag-theme') === '1';
+        const tokenCount = Object.keys(buildThemeTokenLayer(preset, accent)).length;
+        const prefsConnected = typeof controller.hasForm === 'function' ? controller.hasForm() : false;
+        const appearance = (typeof document !== 'undefined' && document.body && typeof document.body.hasAttribute === 'function' && document.body.hasAttribute('data-ds-dark-theme')) ? 'dark' : 'light';
+
         return h(
           'div',
           { className: 'ag-theme-settings' + (open ? '' : ' is-collapsed') },
@@ -5008,6 +5353,50 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
             ? h(
               'div',
               { id: bodyId, className: 'ag-theme-settings-body' },
+              h('div', { className: 'ag-theme-picker-row' },
+                h('span', { className: 'ag-theme-picker-row-title' }, t('snowLevelTitle')),
+                h('div', { className: 'ag-theme-seg', role: 'group', 'aria-label': t('snowLevelTitle') },
+                  SNOW_LEVELS.map((level) => h('button', {
+                    key: level,
+                    type: 'button',
+                    className: 'ag-theme-seg-btn' + (prefs.snowLevel === level ? ' is-selected' : ''),
+                    'aria-pressed': prefs.snowLevel === level,
+                    onClick: () => controller.set({ snowLevel: level }),
+                  }, t('snowLevel' + level.charAt(0).toUpperCase() + level.slice(1)))))),
+              h('div', { className: 'ag-theme-pair-block' },
+                h('div', { className: 'ag-theme-picker-row' },
+                  h('span', { className: 'ag-theme-picker-row-title' }, t('pairTitle')),
+                  h('button', {
+                    type: 'button', role: 'switch', className: 'ag-theme-switch', 'aria-checked': prefs.autoPair,
+                    'aria-label': t('pairAuto'), title: t('pairAuto'), onClick: toggleAutoPair,
+                  }, h('span', { className: 'ag-theme-switch-thumb', 'aria-hidden': 'true' }))),
+                prefs.autoPair ? h('div', { className: 'ag-theme-pair-selects' },
+                  [['pairLight', 'light', 'pairLightLabel'], ['pairDark', 'dark', 'pairDarkLabel']].map(([key, mode, labelKey]) => h('label', { key, className: 'ag-theme-pair-field' },
+                    h('span', { className: 'ag-theme-pair-field-title' }, t(labelKey)),
+                    h('select', {
+                      className: 'ag-theme-pair-select', value: prefs[key],
+                      'aria-label': t(labelKey),
+                      onChange: (e) => {
+                        const v = e.target.value;
+                        const patch = { [key]: v };
+                        if (prefs.autoPair && v && appearanceOf() === mode) patch.preset = v;
+                        controller.set(patch);
+                      },
+                    },
+                      h('option', { value: '' }, t('pairUnset')),
+                      Object.entries(PRESETS).filter(([, def]) => def.mode === mode).map(([id, def]) =>
+                        h('option', { key: id, value: id }, isZh ? def.name : (def.nameEn || def.name))))))) : null,
+              ),
+              h('div', { className: 'ag-theme-pack-row' },
+                h('span', { className: 'ag-theme-picker-row-title' }, t('themePackTitle')),
+                h('button', { type: 'button', className: 'ag-theme-pack-btn', onClick: exportThemePack }, t('exportPack')),
+                h('button', { type: 'button', className: 'ag-theme-pack-btn', onClick: () => importInputRef.current?.click?.() }, t('importPack')),
+                h('input', {
+                  type: 'file', accept: '.json,application/json', style: { display: 'none' }, ref: importInputRef,
+                  'aria-label': t('importPack'), onChange: importThemePack,
+                }),
+                packNote ? h('span', { className: 'ag-theme-pack-note', role: 'status' }, packNote) : null,
+              ),
               h('h3', { className: 'ag-theme-motion-heading' }, t('advancedTitle')),
               h(
                 'div',
@@ -5017,6 +5406,20 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
               h('h3', { className: 'ag-theme-motion-heading' }, t('motionTitle')),
               h('div', { className: 'ag-theme-settings-desc' }, t('motionDesc')),
               h('div', { className: 'ag-theme-settings-list' }, motionItems.map(renderItem)),
+              h('div', { className: 'ag-theme-selfcheck' },
+                h('div', { className: 'ag-theme-selfcheck-title' }, t('selfCheckTitle')),
+                [
+                  [t('selfCheckVersion'), (meta && meta.version) || '—'],
+                  [t('selfCheckDsh'), (dshVersion || '—') + (meta && meta.enginesDsh ? ' · ' + t('selfCheckCompat') + ' ' + meta.enginesDsh : '')],
+                  [t('selfCheckCompat'), compat === null ? '—' : (compat ? t('selfCheckCompatOk') : t('selfCheckCompatWarn'))],
+                  [t('selfCheckTheme'), themeApplied ? t('selfCheckThemeOk') : t('selfCheckThemeOff')],
+                  [t('selfCheckTokens'), String(tokenCount)],
+                  [t('selfCheckPrefs'), prefsConnected ? t('selfCheckPrefsOk') : t('selfCheckPrefsFallback')],
+                  [t('selfCheckAppearance'), appearance],
+                ].map(([label, value], i) => h('div', { key: i, className: 'ag-theme-selfcheck-row' },
+                  h('span', { className: 'ag-theme-selfcheck-label' }, label),
+                  h('span', { className: 'ag-theme-selfcheck-value' }, value))),
+              ),
             )
             : null,
         );
@@ -5031,7 +5434,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
      * "Users / mode" row on top of the card, so the band lifts with it.
      * Everything else keeps the shell's own surface; nothing is made transparent.
      */
-    function createSoulSnowfall() {
+    function createSoulSnowfall(options = {}) {
       const SNOW_H = 124;
       const SNOW_TOP = 96;
       const SNOW_SIDE = 16;
@@ -5095,8 +5498,14 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         flake.ph = Math.random() * 6.28;
       }
 
+      function levelFactor() {
+        const lvl = typeof options.getLevel === 'function' ? options.getLevel() : 'medium';
+        return lvl === 'low' ? 0.6 : lvl === 'high' ? 1.5 : 1;
+      }
+
       function rebuildFlakes() {
-        const count = Math.min(56, Math.round((20 + 24 * Math.pow(CONTEXT, 1.5)) * 1.3));
+        const base = Math.min(56, Math.round((20 + 24 * Math.pow(CONTEXT, 1.5)) * 1.3));
+        const count = Math.max(6, Math.min(80, Math.round(base * levelFactor())));
         flakes = [];
         for (let i = 0; i < count; i++) {
           const flake = { x: 0, y: 0, vy: 0, r: 0, a: 0, sw: 0, ph: 0 };
@@ -5239,23 +5648,41 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         }
       }
 
-      function tick(now) {
-        if (!active) return;
+      function scheduleFrame() {
+        if (!active || frameId) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
         frameId = window.requestAnimationFrame(tick);
-        if (document.hidden) return;
-        if (!canvas || !card || !card.isConnected) {
-          if (!attach()) return;
-        }
-        if (!ctx2d) return;
-        if ((tickFrames++ & 7) === 0) measure();
-        dark = document.body.hasAttribute('data-ds-dark-theme');
-        const still = !!(reduced && reduced.matches);
-        if (still) {
-          if (!wasStill) { wasStill = true; lastNow = now; draw(now); }
+      }
+
+      // 页签隐藏时彻底停掉 rAF 并取消已排队的帧；回到可见时再续上（不再每帧空转）。
+      function onVisibilityChange() {
+        if (typeof document === 'undefined') return;
+        if (document.hidden) {
+          if (frameId) { window.cancelAnimationFrame(frameId); frameId = 0; }
           return;
         }
-        wasStill = false;
-        draw(now);
+        scheduleFrame();
+      }
+
+      function tick(now) {
+        frameId = 0;
+        if (!active) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (!canvas || !card || !card.isConnected) {
+          if (!attach()) { scheduleFrame(); return; }
+        }
+        if (ctx2d) {
+          if ((tickFrames++ & 7) === 0) measure();
+          dark = document.body.hasAttribute('data-ds-dark-theme');
+          const still = !!(reduced && reduced.matches);
+          if (still) {
+            if (!wasStill) { wasStill = true; lastNow = now; draw(now); }
+          } else {
+            wasStill = false;
+            draw(now);
+          }
+        }
+        scheduleFrame();
       }
 
       function start() {
@@ -5265,12 +5692,16 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         reduced = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
         active = true;
         attach();
-        frameId = window.requestAnimationFrame(tick);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        scheduleFrame();
       }
 
       function cleanup() {
         active = false;
         if (frameId) { window.cancelAnimationFrame(frameId); frameId = 0; }
+        if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+        }
         if (ro) { ro.disconnect(); ro = null; }
         if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
         canvas = null;
@@ -5288,6 +5719,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         start,
         stop: cleanup,
         dispose: cleanup,
+        refreshDensity() { if (active) rebuildFlakes(); },
         get active() { return active; },
       };
     }
@@ -5311,6 +5743,8 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         buildThemeIconDefinitions, validateThemeIconMarkup,
         LOCALE_EN, LOCALE_ZH,
         createPrefsController, createSettingsRow,
+        buildThemePack, parseThemePack, checkDshCompat, SNOW_LEVELS, contrastRatio,
+        createSoulSnowfall,
       },
       apply(ctx) {
         const form = ctx.configForms && typeof ctx.configForms.get === 'function'
@@ -5343,6 +5777,29 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
           const unsub = controller.subscribe(sync);
           return () => { unsub(); disposeLayer?.(); };
         }, 'antigravity-soul: token override layer');
+
+        // 2b. 深浅配对：外观（colorScheme）变化时自动切到配对卡；不监听普通偏好变更以免和手动选卡打架。
+        ctx.effect(() => {
+          const schemeOf = () => {
+            try {
+              const snap = ctx.theme && typeof ctx.theme.getTheme === 'function' ? ctx.theme.getTheme() : null;
+              const cs = snap && snap.active && snap.active.colorScheme;
+              if (cs === 'dark') return 'dark';
+              if (cs === 'light') return 'light';
+            } catch {}
+            return typeof document !== 'undefined' && document.body && typeof document.body.hasAttribute === 'function' && document.body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light';
+          };
+          const syncPair = () => {
+            const p = controller.get();
+            if (!p.autoPair) return;
+            const scheme = schemeOf();
+            const target = scheme === 'dark' ? p.pairDark : p.pairLight;
+            if (!target || !PRESETS[target] || PRESETS[target].mode !== scheme) return;
+            if (p.preset !== target) controller.set({ preset: target });
+          };
+          const off = typeof ctx.on === 'function' ? ctx.on('theme/change', syncPair) : () => {};
+          return () => { if (typeof off === 'function') off(); };
+        }, 'antigravity-soul: light-dark pairing');
 
         // 3. Install scoped stylesheet and root feature flags, fully torn down on dispose.
         ctx.effect(() => {
@@ -5533,14 +5990,21 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         // 9. Antigravity festive snow: a small band of falling dots above the composer.
         ctx.effect(() => {
           let snowfall = null;
+          let level = null;
           const sync = () => {
-            const want = controller.get().starfield;
+            const prefsNow = controller.get();
+            const want = prefsNow.starfield;
             if (want && !snowfall) {
-              snowfall = createSoulSnowfall();
+              snowfall = createSoulSnowfall({ getLevel: () => controller.get().snowLevel });
               snowfall.start();
+              level = prefsNow.snowLevel;
             } else if (!want && snowfall) {
               snowfall.dispose();
               snowfall = null;
+              level = null;
+            } else if (want && snowfall && level !== prefsNow.snowLevel) {
+              level = prefsNow.snowLevel;
+              snowfall.refreshDensity();
             }
           };
           sync();

@@ -203,10 +203,10 @@ test('中英设置文案键一一对应，新控件文案齐全，且不再含�
   }
 })
 
-test('宿主 Config schema：19 个 volatile 字段、默认值、未知旧预设安全归一、类型校验与可序列化', () => {
+test('宿主 Config schema：23 个 volatile 字段、默认值、未知旧预设安全归一、类型校验与可序列化', () => {
   const unwrap = (v) => (v && typeof v.get === 'function' ? v.get() : v)
   const resolved = host.Config({})
-  assert.equal(Object.keys(resolved).length, 19)
+  assert.equal(Object.keys(resolved).length, 23)
   assert.equal('baseColor' in resolved, false)
   for (const [k, v] of Object.entries(T.DEFAULT_FULL_PREFS)) {
     assert.equal(unwrap(resolved[k]), v, `默认字段不一致: ${k}`)
@@ -255,12 +255,14 @@ test('宿主 apply：不注册任何自建 /prefs 路由，注册 settings.confi
 
     const table = []
     indexInject(table)
-    assert.equal(table.length, 3)
-    assert.deepEqual(table.map((r) => r.kind), ['style', 'global', 'script'])
+    assert.equal(table.length, 4)
+    assert.deepEqual(table.map((r) => r.kind), ['style', 'global', 'global', 'script'])
     assert.equal(table[1].name, '__AG_SOUL_BOOT_PREFS__')
     assert.equal(table[1].value.preset, 'tri-1')
     assert.equal('baseColor' in table[1].value, false)
-    assert.ok(!table[2].text.includes('</script'))
+    assert.equal(table[2].name, '__AG_SOUL_BOOT_META__')
+    assert.equal(table[2].value.version, JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version)
+    assert.ok(!table[3].text.includes('</script'))
     assert.ok(table[0].text.includes(':root[data-ag-theme='))
   } finally {
     for (const d of disposers) d()
@@ -493,7 +495,7 @@ test('设置 UI 交互（官方 Menu）：始终两个下拉、浅/深分组共 
   const expandBtn = walk(r.tree).find((n) => String(n.props?.className).includes('ag-theme-settings-toggle'))
   assert.equal(expandBtn.props['aria-expanded'], false)
   r.act(() => expandBtn.props.onClick())
-  assert.equal(walk(r.tree).filter((n) => n.props?.role === 'switch').length, 17)
+  assert.equal(walk(r.tree).filter((n) => n.props?.role === 'switch').length, 18)
 
   let paletteMenu = h.findMenus(r.tree)[0]
   assert.equal(paletteMenu.props.open, false)
@@ -637,4 +639,81 @@ test('默认四边通铺且无 CSS 圆角冲突；源码不含手写 portal / �
 test('engines.dsh 覆盖 DSH 0.4 运行版本（升级 dsh 后不被 incompatible-version 拦截）', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   assert.match(pkg.engines.dsh, /0\.4\.0-rc\.2/, 'engines.dsh 必须声明支持 0.4.0-rc.2')
+})
+
+test('新增偏好字段：snowLevel / autoPair / pairLight / pairDark 默认与归一', () => {
+  assert.equal(T.DEFAULT_FULL_PREFS.snowLevel, 'medium')
+  assert.equal(T.DEFAULT_FULL_PREFS.autoPair, false)
+  assert.equal(T.DEFAULT_FULL_PREFS.pairLight, 'tri-1')
+  assert.equal(T.DEFAULT_FULL_PREFS.pairDark, 'sesoul-ink')
+  const n = T.normalizePrefs({ snowLevel: 'high', autoPair: true, pairLight: 'sesoul-ink', pairDark: 'tri-1' })
+  assert.equal(n.snowLevel, 'high')
+  assert.equal(n.autoPair, true)
+  assert.equal(n.pairLight, '', '浅色伙伴不能是深色卡')
+  assert.equal(n.pairDark, '', '深色伙伴不能是浅色卡')
+  assert.equal(T.normalizePrefs({ snowLevel: 'bogus' }).snowLevel, 'medium')
+  assert.deepEqual(T.SNOW_LEVELS, ['low', 'medium', 'high'])
+})
+
+test('主题包：导出可回读、字段白名单、坏包拒绝', () => {
+  const pack = T.buildThemePack({ ...T.DEFAULT_FULL_PREFS, preset: 'tri-5', accent: 'steel', snowLevel: 'high', autoPair: true, pairDark: 'sesoul-mauve' })
+  assert.equal(pack.schema, 'dsh-antigravity-soul/theme-pack')
+  assert.equal(pack.version, 1)
+  assert.ok(!('exportedAt' in pack.prefs))
+  const round = T.parseThemePack(JSON.stringify(pack))
+  assert.equal(round.ok, true)
+  assert.equal(round.prefs.preset, 'tri-5')
+  assert.equal(round.prefs.snowLevel, 'high')
+  assert.equal(round.prefs.autoPair, true)
+  assert.equal(round.prefs.pairDark, 'sesoul-mauve')
+  assert.equal('evil' in round.prefs, false)
+  const r2 = T.parseThemePack(JSON.stringify({ schema: 'dsh-antigravity-soul/theme-pack', prefs: { preset: 'nope', accent: '#1234567', snowLevel: 'extreme', evil: 1 } }))
+  assert.equal(r2.ok, true)
+  assert.equal(r2.prefs.preset, 'tri-1')
+  assert.equal(r2.prefs.accent, '')
+  assert.equal(r2.prefs.snowLevel, 'medium')
+  assert.equal('evil' in r2.prefs, false)
+  assert.equal(T.parseThemePack('not json').ok, false)
+  assert.equal(T.parseThemePack(JSON.stringify({ schema: 'other', prefs: {} })).ok, false)
+  assert.equal(T.parseThemePack(JSON.stringify({ schema: 'dsh-antigravity-soul/theme-pack' })).ok, false)
+})
+
+test('DSH 兼容判定与雪点等级/可见性暂停的静态契约', () => {
+  assert.equal(T.checkDshCompat('0.4.0-rc.2', '^0.4.0-rc.2'), true)
+  assert.equal(T.checkDshCompat('0.5.0', '^0.4.0-rc.2'), false)
+  assert.equal(T.checkDshCompat('', '^0.4.0-rc.2'), null)
+  assert.match(clientSrc, /function onVisibilityChange\(\)/)
+  assert.match(clientSrc, /document\.addEventListener\('visibilitychange', onVisibilityChange\)/)
+  assert.doesNotMatch(clientSrc, /frameId = window\.requestAnimationFrame\(tick\);\s*\n\s*if \(document\.hidden\) return;/)
+  assert.match(clientSrc, /function levelFactor\(\)/)
+  assert.match(clientSrc, /refreshDensity\(\)/)
+})
+
+test('设置 UI 新增：雪点强度三档、深浅配对、主题包按钮、自检面板', () => {
+  const h = createInteractiveHarness()
+  const HT = h.mod.__test
+  const form = mockConfigForm(HT.DEFAULT_FULL_PREFS)
+  const controller = HT.createPrefsController(form, HT.DEFAULT_FULL_PREFS)
+  const SettingsRow = HT.createSettingsRow(controller, {})
+  const t = (k) => HT.LOCALE_ZH[k] || k
+  const r = h.mount(SettingsRow, { t })
+  const expandBtn = walk(r.tree).find((n) => String(n.props?.className).includes('ag-theme-settings-toggle'))
+  r.act(() => expandBtn.props.onClick())
+
+  const seg = walk(r.tree).filter((n) => String(n.props?.className).includes('ag-theme-seg-btn'))
+  assert.equal(seg.length, 3)
+  r.act(() => seg[2].props.onClick())
+  assert.equal(controller.get().snowLevel, 'high')
+
+  const pairSwitch = walk(r.tree).find((n) => n.props?.role === 'switch' && n.props?.['aria-label'] === '随外观自动切换')
+  assert.ok(pairSwitch, '应有随外观自动切换开关')
+  r.act(() => pairSwitch.props.onClick())
+  assert.equal(controller.get().autoPair, true)
+  assert.equal(walk(r.tree).filter((n) => String(n.props?.className) === 'ag-theme-pair-select').length, 2)
+
+  assert.ok(walk(r.tree).some((n) => n.props?.className === 'ag-theme-pack-btn'))
+  assert.ok(walk(r.tree).some((n) => n.props?.className === 'ag-theme-selfcheck'))
+  assert.ok(rawText(walk(r.tree).find((n) => n.props?.className === 'ag-theme-selfcheck')).join(' ').includes('自检'))
+  controller.dispose()
+  r.unmount()
 })

@@ -18,6 +18,10 @@
 - **四边通铺**：工作区铺满窗口四边，默认开启；可关闭恢复圆角内嵌画布。
 - **Antigravity 原版 + 17 张原色配色卡**：按浅色 / 深色分类，原色直用不混色，中英文双语命名；另含 14 种强调色与自定义 Hex。
 - **细节打磨**：250px 侧栏下限与折叠宽度记忆、34 组模型厂商图标、离线 Inter / JetBrains Mono 字体、Antigravity Markdown 排版、平滑光标与消息轻盈入场。
+- **深浅配对**：可选「随外观自动切换」，浅色用 A 卡、深色用 B 卡（默认 冰蓝冷灰 / 雅墨玄黑），可分别选择。
+- **雪点强度**：少 / 标准 / 多三档；页签隐藏时雪点动画完全停帧，不再空转。
+- **主题包导出 / 导入**：把整套偏好导出为 `antigravity-soul-theme.json`，换机或分享时导入即可。
+- **主题自检**：设置区展开后可看插件版本、DSH 版本与声明范围是否匹配、当前生效 token 数、configForms 连接状态。
 
 ## 配色卡
 
@@ -52,12 +56,17 @@ SeSoul 8 张：雅墨玄黑 `Ink Noir`、暗紫柔咖 `Plum Mocha`、静谧青�
 - **配色预设**：按「浅色色卡 / 深色色卡」分组，支持搜索中英文名或色值；点选即切换，并自动匹配浅色 / 深色外观。
 - **强调色**：默认跟随色卡，可另选 14 色或输入自定义 Hex。
 - **高级开关**（默认收起）：14 项外观 + 3 项动效开关；「恢复默认」一键还原。
+- **雪点强度**：少 / 标准 / 多。
+- **深浅配对**：开关「随外观自动切换」，开启后分别选浅色卡与深色卡；手动选卡时也同步记住该外观的伙伴卡。
+- **主题包**：导出 / 导入（JSON，字段白名单校验，未知字段忽略、非法值归一）。
+- **自检**：展开高级区底部显示版本 / 兼容范围 / 主题生效 / token 数 / 偏好存储 / 当前外观。
+- 选中自定义 Hex 强调色时，会实时提示它与当前背景的 WCAG 对比度（低于 4.5:1 标黄提醒）。
 - 所有设置自动保存，重启后保持。
 
 ## 安装
 
 ```sh
-/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add dsh-antigravity-soul@0.2.1
+/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add dsh-antigravity-soul@0.2.2
 ```
 
 或在 DSH「插件 → 添加插件」中搜索 `dsh-antigravity-soul` / 指向本目录安装。启用后刷新一次界面。
@@ -66,6 +75,18 @@ SeSoul 8 张：雅墨玄黑 `Ink Noir`、暗紫柔咖 `Plum Mocha`、静谧青�
 
 - DSH `^0.4.0-rc.2`（实测 `0.4.0-rc.2`）
 - 雪点带使用 canvas 2D，无 WebGL 要求
+- 0.4 适配审计：78 个 `[class*='…']` 钩子全部在 0.4 的 DSH 客户端 bundle 中存在；`data-windows-menu` 已不在 0.4 客户端，Windows 菜单隐藏规则在该版本为无害空转
+- `npm run audit:dsh` 可重跑上述兼容性审计（读本机 DSH 的 app.asar）
+
+## 开发与验证
+
+```sh
+npm test          # 21 个零依赖回归测试
+npm run audit:dsh # DSH 客户端 DOM 钩子审计
+```
+
+GitHub Actions（`.github/workflows/test.yml`）在 push / PR 时运行 `npm test` 与 `npm pack --dry-run`。
+`@deepseek-ai/schemastery` 钉死 `3.20.1`：宿主 `Config` schema 的 volatile 能力来自该版本的公开 API，升级需同步验证。
 
 ## 许可
 
