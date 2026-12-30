@@ -271,7 +271,7 @@ const AgSoulCore = (() => {
 
   const PRESETS = Object.freeze(
     Object.fromEntries(
-      [{ id: 'antigravity', name: 'Antigravity 原版', nameEn: 'Antigravity Original', group: '原版', mode: 'light', colors: Object.freeze(['#FFFFFF', '#070708', '#2F75C3']) }]
+      [{ id: 'antigravity', name: 'Antigravity 原版', nameEn: 'Antigravity Original', group: '原版', mode: 'both', colors: Object.freeze(['#FFFFFF', '#070708', '#2F75C3']) }]
         .concat(PALETTE_CARDS.map((card) => ({
           id: card.id,
           name: card.name,
@@ -344,10 +344,15 @@ const AgSoulCore = (() => {
     return { light: hex, dark: hex, title: hex.toUpperCase() };
   }
 
-  /** Effective mode ('light' | 'dark') that this preset presents. */
+  /**
+   * Effective mode this preset presents: 'light' | 'dark' | 'both'.
+   * `antigravity` 原版 is a dual-mode baseline: it carries its own complete day + night
+   * token pairs (THEME_TOKENS), so it belongs to neither single-appearance group and must
+   * never force the user's appearance to light.
+   */
   function resolvePresetMode(preset) {
     const p = resolveCardPalette(preset);
-    return p.mode || 'light';
+    return p.mode || 'both';
   }
 
   /**
@@ -358,17 +363,24 @@ const AgSoulCore = (() => {
   function buildThemeTokenLayer(preset, accent) {
     const normPreset = normalizePreset(preset);
     const palette = resolveCardPalette(normPreset);
-    const mode = palette.mode || 'light';
     const result = {};
-    const activeFlat = buildFlatCardTokens(palette);
-    const names = new Set([...Object.keys(THEME_TOKENS), ...Object.keys(activeFlat)]);
+    if (palette.mode === null) {
+      // 原版（日夜双模）：原样给出完整的 light + dark 两套 baseline token，不归入任一侧。
+      for (const [key, pair] of Object.entries(THEME_TOKENS)) {
+        result[key] = { light: pair.light, dark: pair.dark };
+      }
+    } else {
+      const mode = palette.mode;
+      const activeFlat = buildFlatCardTokens(palette);
+      const names = new Set([...Object.keys(THEME_TOKENS), ...Object.keys(activeFlat)]);
 
-    for (const key of names) {
-      const basePair = THEME_TOKENS[key] || { light: '#ffffff', dark: '#202023' };
-      const activeVal = activeFlat[key] !== undefined ? activeFlat[key] : basePair[mode];
-      result[key] = mode === 'light'
-        ? { light: activeVal, dark: basePair.dark }
-        : { light: basePair.light, dark: activeVal };
+      for (const key of names) {
+        const basePair = THEME_TOKENS[key] || { light: '#ffffff', dark: '#202023' };
+        const activeVal = activeFlat[key] !== undefined ? activeFlat[key] : basePair[mode];
+        result[key] = mode === 'light'
+          ? { light: activeVal, dark: basePair.dark }
+          : { light: basePair.light, dark: activeVal };
+      }
     }
 
     const custom = resolveAccent(accent);

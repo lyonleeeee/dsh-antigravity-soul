@@ -304,7 +304,7 @@ window.__ModuleLoader__.load({
 
       const PRESETS = Object.freeze(
         Object.fromEntries(
-          [{ id: 'antigravity', name: 'Antigravity 原版', nameEn: 'Antigravity Original', group: '原版', mode: 'light', colors: Object.freeze(['#FFFFFF', '#070708', '#2F75C3']) }]
+          [{ id: 'antigravity', name: 'Antigravity 原版', nameEn: 'Antigravity Original', group: '原版', mode: 'both', colors: Object.freeze(['#FFFFFF', '#070708', '#2F75C3']) }]
             .concat(PALETTE_CARDS.map((card) => ({
               id: card.id,
               name: card.name,
@@ -377,10 +377,15 @@ window.__ModuleLoader__.load({
         return { light: hex, dark: hex, title: hex.toUpperCase() };
       }
 
-      /** Effective mode ('light' | 'dark') that this preset presents. */
+      /**
+       * Effective mode this preset presents: 'light' | 'dark' | 'both'.
+       * `antigravity` 原版 is a dual-mode baseline: it carries its own complete day + night
+       * token pairs (THEME_TOKENS), so it belongs to neither single-appearance group and must
+       * never force the user's appearance to light.
+       */
       function resolvePresetMode(preset) {
         const p = resolveCardPalette(preset);
-        return p.mode || 'light';
+        return p.mode || 'both';
       }
 
       /**
@@ -391,17 +396,24 @@ window.__ModuleLoader__.load({
       function buildThemeTokenLayer(preset, accent) {
         const normPreset = normalizePreset(preset);
         const palette = resolveCardPalette(normPreset);
-        const mode = palette.mode || 'light';
         const result = {};
-        const activeFlat = buildFlatCardTokens(palette);
-        const names = new Set([...Object.keys(THEME_TOKENS), ...Object.keys(activeFlat)]);
+        if (palette.mode === null) {
+          // 原版（日夜双模）：原样给出完整的 light + dark 两套 baseline token，不归入任一侧。
+          for (const [key, pair] of Object.entries(THEME_TOKENS)) {
+            result[key] = { light: pair.light, dark: pair.dark };
+          }
+        } else {
+          const mode = palette.mode;
+          const activeFlat = buildFlatCardTokens(palette);
+          const names = new Set([...Object.keys(THEME_TOKENS), ...Object.keys(activeFlat)]);
 
-        for (const key of names) {
-          const basePair = THEME_TOKENS[key] || { light: '#ffffff', dark: '#202023' };
-          const activeVal = activeFlat[key] !== undefined ? activeFlat[key] : basePair[mode];
-          result[key] = mode === 'light'
-            ? { light: activeVal, dark: basePair.dark }
-            : { light: basePair.light, dark: activeVal };
+          for (const key of names) {
+            const basePair = THEME_TOKENS[key] || { light: '#ffffff', dark: '#202023' };
+            const activeVal = activeFlat[key] !== undefined ? activeFlat[key] : basePair[mode];
+            result[key] = mode === 'light'
+              ? { light: activeVal, dark: basePair.dark }
+              : { light: basePair.light, dark: activeVal };
+          }
         }
 
         const custom = resolveAccent(accent);
@@ -514,6 +526,7 @@ window.__ModuleLoader__.load({
       accentFollow: 'Follow palette',
       lightGroupTitle: 'Light palettes',
       darkGroupTitle: 'Dark palettes',
+      originalGroupTitle: 'Original · day & night',
       paletteSearch: 'Search palette name or hex…',
       paletteEmpty: 'No matching palettes',
       hexLabel: 'Custom hex',
@@ -601,6 +614,7 @@ window.__ModuleLoader__.load({
       accentFollow: '跟随色卡',
       lightGroupTitle: '浅色色卡',
       darkGroupTitle: '深色色卡',
+      originalGroupTitle: '原版 · 日夜双模',
       paletteSearch: '搜索色卡名称或色值…',
       paletteEmpty: '没有匹配的色卡',
       hexLabel: '自定义 Hex',
@@ -5070,10 +5084,11 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
         const pickPalette = (id) => {
           const mode = resolvePresetMode(id);
           const patch = { preset: id };
-          // 开了「深浅配对」时，选中的卡同时记为该外观的伙伴卡
-          if (prefs.autoPair) patch[mode === 'dark' ? 'pairDark' : 'pairLight'] = id;
+          // 开了「深浅配对」时，选中的单边卡同时记为该外观的伙伴卡；原版是日夜双模，不入配对
+          if (prefs.autoPair && (mode === 'light' || mode === 'dark')) patch[mode === 'dark' ? 'pairDark' : 'pairLight'] = id;
           controller.set(patch);
-          actions.syncThemeMode?.(mode);
+          // 原版自带完整的日/夜两套 token：保持用户当前外观，不强行切到浅色
+          if (mode === 'light' || mode === 'dark') actions.syncThemeMode?.(mode);
           setPicker(null);
         };
         const pickAccent = (value) => {
@@ -5126,7 +5141,8 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
             if (!parsed.ok) { setPackNote(packNotes.fail); return; }
             controller.set(parsed.prefs);
             if (typeof parsed.prefs.preset === 'string' && PRESETS[parsed.prefs.preset]) {
-              actions.syncThemeMode?.(resolvePresetMode(parsed.prefs.preset));
+              const importedMode = resolvePresetMode(parsed.prefs.preset);
+              if (importedMode === 'light' || importedMode === 'dark') actions.syncThemeMode?.(importedMode);
             }
             setPackNote(packNotes.done);
           }).catch(() => setPackNote(packNotes.fail));
@@ -5160,7 +5176,8 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
             }, t('applyLabel')),
             (() => {
               if (!validDraft) return null;
-              const bg = cardPalette.bg || (resolvePresetMode(preset) === 'dark' ? '#070708' : '#ffffff');
+              const isDarkNow = typeof document !== 'undefined' && document.body && typeof document.body.hasAttribute === 'function' && document.body.hasAttribute('data-ds-dark-theme');
+              const bg = cardPalette.bg || (isDarkNow ? '#070708' : '#ffffff');
               const ratio = contrastRatio(validDraft, bg);
               const low = ratio < 4.5;
               const label = (low ? t('contrastLow') : t('contrastGood')).replace('{n}', ratio.toFixed(1));
@@ -5192,7 +5209,6 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
                 ordered.push([id, def]);
               }
             }
-            if (PRESETS.antigravity?.mode === 'light') ordered.push(['antigravity', PRESETS.antigravity]);
           } else {
             for (const groupName of PALETTE_GROUP_ORDER) {
               for (const [id, def] of Object.entries(PRESETS)) {
@@ -5210,6 +5226,15 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
 
         const lightEntries = buildPaletteGroup('light');
         const darkEntries = buildPaletteGroup('dark');
+        // 原版有自己完整的日 / 夜两套 token，不属于「浅色色卡」也不属于「深色色卡」，单独一组。
+        const originalEntries = [['antigravity', PRESETS.antigravity]].filter(([id, def]) => {
+          const q = paletteQuery.trim().toLowerCase();
+          return !q
+            || def.name.toLowerCase().includes(q)
+            || String(def.nameEn || '').toLowerCase().includes(q)
+            || id.toLowerCase().includes(q)
+            || def.colors.some((c) => c.toLowerCase().includes(q));
+        });
         const paletteMenuItems = [];
         const pushPaletteGroup = (labelKey, entries, keySuffix) => {
           if (!entries.length) return;
@@ -5224,6 +5249,7 @@ ${MAIN_COMPOSER_BAR} > [data-composer-dock] {
             });
           }
         };
+        pushPaletteGroup('originalGroupTitle', originalEntries, 'original');
         pushPaletteGroup('lightGroupTitle', lightEntries, 'light');
         pushPaletteGroup('darkGroupTitle', darkEntries, 'dark');
 

@@ -506,11 +506,14 @@ test('设置 UI 交互（官方 Menu）：始终两个下拉、浅/深分组共 
   paletteMenu = h.findMenus(r.tree)[0]
   assert.equal(paletteMenu.props.open, true)
   const labels = paletteMenu.props.items.filter((e) => e.type === 'label').map((e) => e.text)
-  assert.deepEqual(labels, ['浅色色卡', '深色色卡'])
+  assert.deepEqual(labels, ['原版 · 日夜双模', '浅色色卡', '深色色卡'])
   const labelIdx = paletteMenu.props.items.map((e, i) => (e.type === 'label' ? i : -1)).filter((i) => i >= 0)
-  const lightSlice = paletteMenu.props.items.slice(labelIdx[0], labelIdx[1]).filter((e) => !e.type)
-  const darkSlice = paletteMenu.props.items.slice(labelIdx[1]).filter((e) => !e.type)
-  assert.equal(lightSlice.length, 12, '浅色组 = 蓝灰 9 + SeSoul 浅 2 + 原版 1')
+  const originalSlice = paletteMenu.props.items.slice(labelIdx[0], labelIdx[1]).filter((e) => !e.type)
+  const lightSlice = paletteMenu.props.items.slice(labelIdx[1], labelIdx[2]).filter((e) => !e.type)
+  const darkSlice = paletteMenu.props.items.slice(labelIdx[2]).filter((e) => !e.type)
+  assert.equal(originalSlice.length, 1, '原版单列一组')
+  assert.equal(originalSlice[0].id, 'antigravity')
+  assert.equal(lightSlice.length, 11, '浅色组 = 蓝灰 9 + SeSoul 浅 2（原版单列）')
   assert.equal(darkSlice.length, 6, '深色组 = SeSoul 深 6')
   assert.ok(lightSlice.every((e) => HT.PRESETS[e.id].mode === 'light'))
   assert.ok(darkSlice.every((e) => HT.PRESETS[e.id].mode === 'dark'))
@@ -716,4 +719,22 @@ test('设置 UI 新增：雪点强度三档、深浅配对、主题包按钮、�
   assert.ok(rawText(walk(r.tree).find((n) => n.props?.className === 'ag-theme-selfcheck')).join(' ').includes('自检'))
   controller.dispose()
   r.unmount()
+})
+
+test('原版是日夜双模：不归浅色组、不强制切外观、token 同时含日与夜', () => {
+  assert.equal(T.resolvePresetMode('antigravity'), 'both')
+  const layer = T.buildThemeTokenLayer('antigravity', '')
+  assert.deepEqual(layer['--dsw-alias-bg-base'], { light: '#ffffff', dark: '#070708' })
+  assert.deepEqual(layer['--dsw-alias-brand-primary'], { light: '#2f75c3', dark: '#2f71e3' })
+  const h = createInteractiveHarness()
+  const HT = h.mod.__test
+  const form = mockConfigForm(HT.DEFAULT_FULL_PREFS)
+  const controller = HT.createPrefsController(form, HT.DEFAULT_FULL_PREFS)
+  const modes = []
+  const SettingsRow = HT.createSettingsRow(controller, { syncThemeMode: (m) => modes.push(m) })
+  const t = (k) => HT.LOCALE_ZH[k] || k
+  const r = h.mount(SettingsRow, { t })
+  r.act(() => h.findMenus(r.tree)[0].props.onSelect('antigravity'))
+  assert.equal(controller.get().preset, 'antigravity')
+  assert.equal(modes.length, 0, '原版不得强行切换到浅色外观')
 })
