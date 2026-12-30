@@ -57,14 +57,14 @@ SeSoul 8 张：雅墨玄黑 `Ink Noir`、暗紫柔咖 `Plum Mocha`、静谧青�
 ## 安装
 
 ```sh
-/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add dsh-antigravity-soul@0.2.0
+/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add dsh-antigravity-soul@0.2.1
 ```
 
 或在 DSH「插件 → 添加插件」中搜索 `dsh-antigravity-soul` / 指向本目录安装。启用后刷新一次界面。
 
 ## 兼容性
 
-- DSH `^0.3.0-rc.1`（实测 `0.3.0-rc.5`）
+- DSH `^0.4.0-rc.2`（实测 `0.4.0-rc.2`）
 - 雪点带使用 canvas 2D，无 WebGL 要求
 
 ## 许可

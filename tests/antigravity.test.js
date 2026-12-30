@@ -633,3 +633,8 @@ test('默认四边通铺且无 CSS 圆角冲突；源码不含手写 portal / �
     assert.ok(buf.byteLength < 100 * 1024)
   }
 })
+
+test('engines.dsh 覆盖 DSH 0.4 运行版本（升级 dsh 后不被 incompatible-version 拦截）', () => {
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.match(pkg.engines.dsh, /0\.4\.0-rc\.2/, 'engines.dsh 必须声明支持 0.4.0-rc.2')
+})
